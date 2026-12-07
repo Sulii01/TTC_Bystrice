@@ -1,11 +1,17 @@
 name: Aktualizace dat ze STIS
 
+# Data ze STIS se berou ze stránek, které admin/editor nahraje tlačítkem „Poslat na web TTC“
+# (administrace → Data ze STIS); STIS od 11/2026 nedovoluje automatické stahování.
+#
 # Kdy se skript spouští:
-#  1) automaticky v pondělí, středu, pátek a neděli ve 20:00 UTC (cca 21-22 hodin našeho času)
-#  2) kdykoliv ručně tlačítkem "Run workflow" na GitHubu (záložka Actions)
+#  1) každou hodinu — zpracuje, co mezitím někdo nahrál (když se nic nezměnilo, nic neuloží)
+#  2) v pondělí ráno navíc kontrola: když tabulky/rozpisy nikdo nenahrál déle než 10 dní,
+#     běh skončí chybou a GitHub pošle upozornění e-mailem
+#  3) kdykoliv ručně tlačítkem "Run workflow" na GitHubu (záložka Actions)
 on:
   schedule:
-    - cron: '0 20 * * 0,1,3,5'
+    - cron: '7 * * * *'
+    - cron: '41 6 * * 1'
   workflow_dispatch: {}
 
 # Aby mohl workflow commitnout a pushnout změny zpět do repozitáře
@@ -27,10 +33,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      # Když STIS data nevydá (např. zablokuje automatické stahování), tento krok skončí
-      # chybou -> běh je červený a GitHub pošle upozornění e-mailem.
+      # Při týdenní kontrole skončí chybou, když jsou data stará -> GitHub pošle e-mail.
       - name: Spustit aktualizaci dat ze STIS
         run: python aktualizovat_data.py
+        env:
+          TTC_KONTROLA_STARI: ${{ github.event.schedule == '41 6 * * 1' && '1' || '0' }}
 
       - name: Commitnout a nahrát změny (pokud STIS přinesl něco nového)
         # uložit i to, co se stáhnout povedlo, když část STIS odmítl
@@ -40,7 +47,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # --porcelain zachytí i nové soubory (např. data nového hráče v data/hraci/)
           if [ -z "$(git status --porcelain)" ]; then
-            echo "Žádné změny — STIS zatím nemá nová data."
+            echo "Žádné změny — nic nového se nenahrálo."
           else
             git add -A
             git commit -m "Automatická aktualizace dat ze STIS"

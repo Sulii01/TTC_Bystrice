@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Data ze STIS — TTC Bystřice</title>
+<link rel="icon" type="image/png" href="images/Logo.png">
+<link rel="stylesheet" href="css/style.css?v=12">
+</head>
+<body class="admin">
+
+<header class="site">
+  <div class="container nav">
+    <a href="index.html" class="brand">
+      <img src="images/Logo.png" alt="Logo TTC Bystřice">
+      <span class="brand__name">TTC Bystřice<span>Data ze STIS</span></span>
+    </a>
+    <a href="admin.html" class="btn btn--sm btn--ghost">← Administrace</a>
+  </div>
+</header>
+
+<main class="section">
+  <div class="container admin__wrap">
+
+    <!-- přijatá stránka (když okno otevřelo tlačítko „Poslat na web TTC“) -->
+    <div id="prijato" class="card stis-prijato" hidden></div>
+
+    <!-- PŘIHLÁŠENÍ -->
+    <section id="prihlaseni" class="card admin__login" hidden>
+      <h1>Přihlášení</h1>
+      <p class="admin__muted">Přihlaste se stejně jako do administrace. Po přihlášení se přijatá stránka uloží.</p>
+      <form id="login-form" class="admin__form">
+        <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+        <label>Heslo<input type="password" name="heslo" autocomplete="current-password" required></label>
+        <button type="submit" class="btn">Přihlásit se</button>
+        <p class="admin__msg" id="login-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="admin__bar">
+        <div>Přihlášen(a): <strong id="kdo"></strong></div>
+        <div class="admin__bar-actions"><button class="btn btn--sm btn--ghost" id="btn-odhlasit" type="button">Odhlásit</button></div>
+      </div>
+
+      <div class="card stis-navod">
+        <h2>Jak aktualizovat data ze STIS</h2>
+        <p>STIS nedovoluje, aby si web stahoval data sám. Stačí ale stránku STIS otevřít ve svém prohlížeči a poslat ji na web jedním kliknutím:</p>
+        <ol>
+          <li><strong>Jednou:</strong> přetáhněte tlačítko níže myší do <em>lišty záložek</em> prohlížeče (lištu zapnete Ctrl+Shift+B).
+            <div class="stis-bookmarklet"><a id="bookmarklet" href="#" class="btn" draggable="true" title="Přetáhněte do lišty záložek">⇪ Poslat na web TTC</a>
+            <span class="admin__muted">← přetáhnout do záložek (nekliknout)</span></div>
+          </li>
+          <li>V seznamu níže klikněte u stránky na <strong>Otevřít na STIS</strong> — otevře se v nové kartě.</li>
+          <li>Na stránce STIS klikněte v záložkách na <strong>⇪ Poslat na web TTC</strong>. Otevře se malé okno, které stránku uloží (poprvé se v něm přihlaste).</li>
+          <li>Hotovo — web si nahrané stránky zpracuje <strong>do hodiny</strong>.</li>
+        </ol>
+        <p class="admin__muted">Stačí jednou týdně projít oddíl „Každý týden“. Zápisy nových zápasů a soupisky podle potřeby.</p>
+      </div>
+
+      <div id="seznam"><p class="admin__muted">Načítám seznam stránek…</p></div>
+    </section>
+
+    <p id="nacitani" class="admin__muted">Načítám…</p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script src="js/supabase-config.js?v=12"></script>
+<script src="js/stis-import.js?v=12"></script>
+</body>
+</html>

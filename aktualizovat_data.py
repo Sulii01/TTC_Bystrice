@@ -33,12 +33,13 @@ Jak to funguje uvnitř:
 """
 
 import re
+import base64
+import gzip
 import json
 import os
 import sys
-import time
-from urllib.request import Request, build_opener, HTTPCookieProcessor
-from http.cookiejar import CookieJar
+from datetime import datetime, timezone
+from urllib.request import Request, build_opener
 from html import unescape as html_unescape
 
 import stis_hraci
@@ -56,23 +57,69 @@ TEAMS = [
     {"letter": "D", "nazev": "TTC Bystřice D", "soutez": "6727", "druzstvo": "66629", "file": "tym-d.html"},
 ]
 
+# Odkud se berou stránky STIS: tabulka "stis_stranky" v Supabase (nahrává je admin/editor
+# tlačítkem „Poslat na web TTC“ ze svého prohlížeče — STIS od 11/2026 nedovoluje
+# automatické stahování). Klíč je veřejný (stejný jako ve webu, js/supabase-config.js).
+SUPABASE_URL = os.environ.get("TTC_SUPABASE_URL", "https://fptbjlorsntkhvxwipbk.supabase.co")
+SUPABASE_KEY = os.environ.get("TTC_SUPABASE_KEY", "sb_publishable_CSbr0yhY2wwplXYcohfMfQ_URL_W_e0")
+STARI_DNI = 10            # po kolika dnech bez nahrání se pošle upozornění (týdenní kontrola)
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
-
 
 # ---------------------------------------------------------------------------
-# Stahování ze STIS
+# Stránky STIS nahrané do Supabase (tlačítkem „Poslat na web TTC“)
 # ---------------------------------------------------------------------------
+
+NAHRANE = {}      # klíč stránky -> {"obsah": ..., "ulozeno": datetime, "cesta": ...}
+CHYBI = []        # klíče stránek, které skript potřeboval, ale nikdo je zatím nenahrál
+
+
+def klic_stranky(path):
+    """Adresa stránky STIS -> krátký klíč, pod kterým je uložená v Supabase.
+    Musí odpovídat funkci klicStranky() v js/stis-import.js."""
+    path = path.split("?")[0]
+    rules = [
+        (r"^/tabulka/.*/soutez-(\d+)", "tabulka/{0}"),
+        (r"^/los-vse/.*/soutez-(\d+)/druzstvo-(\d+)", "los/{0}/{1}"),
+        (r"^/soupisky/.*/soutez-(\d+)", "soupiska/{0}"),
+        (r"^/hrac-(\d+)", "hrac/{0}"),
+        (r"^/zapis/.*/utkani-(\d+)", "zapis/{0}"),
+    ]
+    for rx, fmt in rules:
+        m = re.search(rx, path)
+        if m:
+            return fmt.format(*m.groups())
+    return None
+
+
+def nacti_nahrane_stranky():
+    url = f"{SUPABASE_URL}/rest/v1/stis_stranky?select=klic,cesta,obsah,ulozeno"
+    req = Request(url, headers={"apikey": SUPABASE_KEY, "User-Agent": "TTC-Bystrice-aktualizace"})
+    try:
+        with build_opener().open(req, timeout=60) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:   # tabulka ještě neexistuje / Supabase nedostupný — web nechat beze změny
+        print(f"::warning title=Nahrané stránky ze STIS nejsou dostupné::{e}")
+        rows = []
+    for r in rows:
+        r["ulozeno"] = datetime.fromisoformat(r["ulozeno"].replace("Z", "+00:00"))
+        NAHRANE[r["klic"]] = r
+    print(f"Nahraných stránek ze STIS v databázi: {len(rows)}")
+
 
 def make_opener():
-    return build_opener(HTTPCookieProcessor(CookieJar()))
+    return None   # kvůli kompatibilitě volání fetch(opener, path); nic se nestahuje
 
 
-def fetch_raw(opener, path):
-    req = Request(BASE + path, headers={"User-Agent": UA})
-    with opener.open(req, timeout=25) as resp:
-        return resp.read()
+def fetch(opener, path):
+    """Vrátí HTML stránky STIS z nahraných stránek. Když stránka nahraná není, vrátí ""
+    (parsery pak vrátí prázdný výsledek a web zůstane beze změny)."""
+    k = klic_stranky(path)
+    row = NAHRANE.get(k)
+    if not row:
+        CHYBI.append(k)
+        return ""
+    return decode_mixed(gzip.decompress(base64.b64decode(row["obsah"])))
 
 
 def decode_mixed(raw):
@@ -102,27 +149,6 @@ def decode_mixed(raw):
             out.append(bytes([b]).decode("cp1250", errors="replace"))
             i += 1
     return "".join(out)
-
-
-# Stránky, které STIS odmítl vydat (vrátil jen krátkou "vítací" stránku bez obsahu).
-# Typicky když STIS zablokuje automatické stahování — viz kontrola na konci skriptu.
-ODMITNUTO = []
-
-
-def fetch(opener, path):
-    """STIS bez ověřené session vrací jen prázdnou 'gate' stránku (pár set bajtů).
-    Ověření session se dělá přidáním '?nuser=1' k dotazu — server na to odpoví
-    rovnou skutečným obsahem a od té chvíle je session platná pro celou session
-    (i pro jiné stránky). Když se stub objeví, dotaz zopakujeme s '?nuser=1'."""
-    raw = fetch_raw(opener, path)
-    if len(raw) < 2000:
-        sep = "&" if "?" in path else "?"
-        raw = fetch_raw(opener, path + sep + "nuser=1")
-    if len(raw) < 2000:
-        ODMITNUTO.append(path)
-    return decode_mixed(raw)
-
-
 
 
 # ---------------------------------------------------------------------------
@@ -466,9 +492,12 @@ def aktualizuj_hrace(opener, hraci):
     print(f"\nHráči: {len(hraci)} (detaily ze STIS)")
     zmeneno = 0
     for pid, info in sorted(hraci.items()):
+        html = fetch(opener, info["stis_cesta"])
+        if not html:
+            continue          # stránka hráče zatím nebyla nahrána — nechat stará data
         try:
-            data = stis_hraci.parse_hrac(fetch(opener, info["stis_cesta"]))
-        except Exception as e:   # síť / STIS nedostupný — nechat stará data
+            data = stis_hraci.parse_hrac(html)
+        except Exception as e:
             print(f"  [!] hráč {pid}: {e}")
             continue
         if not data or not data.get("jmeno"):
@@ -483,55 +512,88 @@ def aktualizuj_hrace(opener, hraci):
         if old != text:
             save(path, text)
             zmeneno += 1
-        time.sleep(0.3)   # šetrně k serveru STIS
     print(f"  -> aktualizováno hráčů: {zmeneno}")
 
 
 def aktualizuj_zapisy(opener, zapisy):
-    """Stáhne ze STIS zápis každého odehraného utkání našich družstev do data/zapisy/ID.json.
-    Zápisy starší než 14 dní se znovu nestahují (už se nemění); novější se kontrolují
-    při každém běhu, kdyby STIS ještě doplnil nebo opravil výsledek."""
-    from datetime import date
-    if not zapisy:
-        return
+    """Zpracuje nahraný zápis každého odehraného utkání našich družstev do data/zapisy/ID.json.
+    Utkání, jejichž zápis zatím nikdo nenahrál, se přeskočí (stránka zápasu pak ukáže,
+    že zápis zatím není k dispozici)."""
     out_dir = os.path.join(ROOT, "data", "zapisy")
     os.makedirs(out_dir, exist_ok=True)
-    print(f"\nZápisy o utkání: {len(zapisy)}")
-    stazeno = zmeneno = 0
+    print(f"\nZápisy o utkání: {len(zapisy)} odehraných")
+    zpracovano = zmeneno = 0
     for zid, info in sorted(zapisy.items()):
         path = os.path.join(out_dir, f"{zid}.json")
-        m = re.search(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", info["datum"])
-        stary = m and (date.today() - date(int(m.group(3)), int(m.group(2)), int(m.group(1)))).days > 14
-        if os.path.exists(path) and stary:
-            continue
+        html = fetch(opener, info["stis_cesta"])
+        if not html:
+            continue          # zápis zatím nebyl nahrán
         try:
-            data = stis_zapisy.parse_zapis(fetch(opener, info["stis_cesta"]))
+            data = stis_zapisy.parse_zapis(html)
         except Exception as e:
             print(f"  [!] zápis {zid}: {e}")
             continue
-        stazeno += 1
+        zpracovano += 1
         if not data or not data.get("hry"):
             print(f"  [!] zápis {zid}: nepodařilo se přečíst, ponechávám beze změny")
             continue
         data["id"] = zid
-        data["tym"] = info["tym"]
+        # družstvo, když ho neznáme z rozpisu: podle názvu domácích/hostů v zápisu
+        data["tym"] = info["tym"] or next((t["letter"] for t in TEAMS
+                                           if t["nazev"] in (data["domaci"]["nazev"], data["hoste"]["nazev"])), None)
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         if (load(path) if os.path.exists(path) else None) != text:
             save(path, text)
             zmeneno += 1
-        time.sleep(0.3)
     # seznam dostupných zápisů (stránka hráče podle něj pozná, které zápasy mají detail)
     ids = sorted(f[:-5] for f in os.listdir(out_dir) if f.endswith(".json") and f != "index.json")
     index = json.dumps(ids, separators=(",", ":"))
     ip = os.path.join(out_dir, "index.json")
     if (load(ip) if os.path.exists(ip) else None) != index:
         save(ip, index)
-    print(f"  -> staženo {stazeno}, změněno {zmeneno}, celkem k dispozici {len(ids)}")
+    print(f"  -> zpracováno {zpracovano}, změněno {zmeneno}, celkem k dispozici {len(ids)}")
+
+
+def uloz_potrebne_stranky(hraci, zapisy):
+    """Seznam stránek STIS, které web potřebuje, pro přehled „Data ze STIS“ v administraci
+    (data/stis-potreba.json). Stav (kdy byla stránka naposledy nahraná) si přehled
+    načte sám ze Supabase."""
+    polozky = []
+    for t in TEAMS:
+        sv, r, so, dr, l = SVAZ, ROCNIK, t["soutez"], t["druzstvo"], t["letter"]
+        polozky += [
+            {"klic": f"los/{so}/{dr}", "skupina": "povinne", "popis": f"Tým {l} — rozpis a výsledky",
+             "url": f"{BASE}/los-vse/svaz-{sv}/rocnik-{r}/soutez-{so}/druzstvo-{dr}"},
+            {"klic": f"tabulka/{so}", "skupina": "povinne", "popis": f"Tým {l} — tabulka soutěže",
+             "url": f"{BASE}/tabulka/svaz-{sv}/rocnik-{r}/soutez-{so}"},
+            {"klic": f"soupiska/{so}", "skupina": "obcas", "popis": f"Tým {l} — soupiska",
+             "url": f"{BASE}/soupisky/svaz-{sv}/rocnik-{r}/soutez-{so}"},
+        ]
+    zap_dir = os.path.join(ROOT, "data", "zapisy")
+    for zid, info in sorted(zapisy.items(), key=lambda x: x[0], reverse=True):
+        ma_data = os.path.exists(os.path.join(zap_dir, f"{zid}.json"))
+        polozky.append({"klic": f"zapis/{zid}", "skupina": "zapisy", "hotovo": ma_data,
+                        "popis": f"Tým {info['tym']} — zápis {info['datum']}",
+                        "url": BASE + info["stis_cesta"]})
+    for pid, info in sorted(hraci.items()):
+        jmeno = pid
+        jp = os.path.join(ROOT, "data", "hraci", f"{pid}.json")
+        if os.path.exists(jp):
+            try:
+                jmeno = json.loads(load(jp)).get("jmeno") or pid
+            except ValueError:
+                pass
+        polozky.append({"klic": f"hrac/{pid}", "skupina": "hraci", "popis": jmeno,
+                        "url": BASE + info["stis_cesta"]})
+    text = json.dumps(polozky, ensure_ascii=False, indent=0)
+    path = os.path.join(ROOT, "data", "stis-potreba.json")
+    if (load(path) if os.path.exists(path) else None) != text:
+        save(path, text)
 
 
 def main():
     opener = make_opener()
-    print("Připojuji se na STIS...")
+    nacti_nahrane_stranky()
 
     all_last_matches = {}
     upcoming_by_letter = {}
@@ -559,7 +621,7 @@ def main():
             changed = changed or ok
             print(f"  tabulka: {len(rows)} družstev (aktualizováno)")
         else:
-            print("  tabulka: STIS ji pro tuto soutěž zatím nemá — ponechávám beze změny")
+            print("  tabulka: stránka zatím nebyla nahrána — ponechávám beze změny")
 
         # rozpis a výsledky
         los_html = fetch(opener, f"/los-vse/svaz-{SVAZ}/rocnik-{ROCNIK}/soutez-{soutez}/druzstvo-{druzstvo}")
@@ -581,7 +643,15 @@ def main():
             if future:
                 upcoming_by_letter[letter] = future[0]
         else:
-            print("  rozpis: STIS pro tuto soutěž zatím nemá utkání — ponechávám beze změny")
+            print("  rozpis: stránka zatím nebyla nahrána (nebo nemá utkání) — ponechávám beze změny")
+            # odehraná utkání aspoň z rozpisu, který už na webu je (kvůli zápisům)
+            for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
+                m = re.search(r"zapas\.html\?id=(\d+)", row)
+                if m:
+                    tds = re.findall(r"<td>(.*?)</td>", row, re.S)
+                    zapisy.setdefault(m.group(1), {
+                        "stis_cesta": f"/zapis/svaz-{SVAZ}/rocnik-{ROCNIK}/soutez-{soutez}/utkani-{m.group(1)}",
+                        "datum": _cell_text(tds[1]) if len(tds) > 1 else "", "tym": letter})
 
         # soupiska
         soup_html = fetch(opener, f"/soupisky/svaz-{SVAZ}/rocnik-{ROCNIK}/soutez-{soutez}")
@@ -595,16 +665,34 @@ def main():
             changed = changed or ok
             print(f"  soupiska: {len(players)} hráčů (aktualizováno)")
         else:
-            print("  soupiska: zatím neschválená — ponechávám beze změny")
+            print("  soupiska: stránka zatím nebyla nahrána (nebo soupiska není schválená) — ponechávám beze změny")
 
         if changed:
             save(path, html)
             print(f"  -> uloženo do {fname}")
 
+    # hráči, jejichž soupiska teď nahraná není: vzít je z dřívějších dat, ať nezmizí z přehledu
+    hraci_dir = os.path.join(ROOT, "data", "hraci")
+    if os.path.isdir(hraci_dir):
+        for f in os.listdir(hraci_dir):
+            if f.endswith(".json") and f[:-5] not in hraci:
+                try:
+                    d = json.loads(load(os.path.join(hraci_dir, f)))
+                    hraci[d["id"]] = {"stis_cesta": d["stis_url"].replace(BASE, ""), "tymy": d.get("tymy", [])}
+                except (ValueError, KeyError):
+                    pass
+
     # detaily hráčů (stránka hrac.html čte data/hraci/ID.json)
     aktualizuj_hrace(opener, hraci)
+    # zápisy, které někdo nahrál, i když utkání není v žádném známém rozpisu
+    for k, r in NAHRANE.items():
+        if k.startswith("zapis/") and k[6:] not in zapisy:
+            zapisy[k[6:]] = {"stis_cesta": r["cesta"], "datum": "", "tym": None}
+
     # zápisy o utkání (stránka zapas.html čte data/zapisy/ID.json)
     aktualizuj_zapisy(opener, zapisy)
+    # přehled stránek k nahrání (stránka Data ze STIS v administraci)
+    uloz_potrebne_stranky(hraci, zapisy)
 
     # index.html — výsledky posledních zápasů, nejbližší zápasy, tabulky soutěží
     index_path = os.path.join(ROOT, "index.html")
@@ -612,6 +700,12 @@ def main():
         print("\nindex.html")
         html = load(index_path)
         any_change = False
+        # kdy byly naposledy nahrané rozpisy (z nich jsou výsledky a nejbližší zápasy)
+        casy = [r["ulozeno"] for k, r in NAHRANE.items() if k.startswith("los/")]
+        if casy:
+            d = max(casy).astimezone()
+            html, ok = replace_marker(html, "STAV", f'<span class="data-stav">Data ze STIS ke dni {d.day}. {d.month}. {d.year}</span>')
+            any_change = any_change or ok
         for team in TEAMS:
             letter = team["letter"]
 
@@ -638,18 +732,25 @@ def main():
     print("\nHotovo.")
 
 
-def zkontroluj_odmitnuti():
-    """Když STIS místo obsahu vrátil jen prázdnou stránku, skončit CHYBOU (ne tiše),
-    aby GitHub Actions běh označil červeně a poslal upozornění e-mailem."""
-    if not ODMITNUTO:
+def zkontroluj_stari():
+    """Týdenní kontrola (proměnná prostředí TTC_KONTROLA_STARI=1): když tabulky a rozpisy
+    nikdo nenahrál déle než STARI_DNI dní, skončit CHYBOU — GitHub pošle upozornění e-mailem."""
+    if os.environ.get("TTC_KONTROLA_STARI") != "1":
         return
-    print(f"\n[!] STIS odmítl vydat {len(ODMITNUTO)} stránek (vrátil jen prázdnou stránku bez dat), např.:")
-    for path in ODMITNUTO[:5]:
-        print(f"      {BASE}{path}")
-    print("    STIS nejspíš blokuje automatické stahování. Data na webu se NEAKTUALIZOVALA.")
-    # zvýrazněná chyba v přehledu běhu na GitHubu
-    print("::error title=STIS neposlal data::STIS odmítl automatické stahování "
-          f"({len(ODMITNUTO)} stránek) — data na webu se neaktualizovala. Podrobnosti v logu kroku.")
+    klice = [f"tabulka/{t['soutez']}" for t in TEAMS] + [f"los/{t['soutez']}/{t['druzstvo']}" for t in TEAMS]
+    ted = datetime.now(timezone.utc)
+    stare = []
+    for k in klice:
+        r = NAHRANE.get(k)
+        dni = (ted - r["ulozeno"]).days if r else None
+        if dni is None or dni > STARI_DNI:
+            stare.append(f"{k} ({'nikdy' if dni is None else f'před {dni} dny'})")
+    if not stare:
+        return
+    print(f"\n[!] Tabulky/rozpisy ze STIS jsou starší než {STARI_DNI} dní nebo chybí: " + ", ".join(stare))
+    print("    Otevřete stránku Data ze STIS v administraci webu a nahrajte je tlačítkem „Poslat na web TTC“.")
+    print("::error title=Data ze STIS jsou stará::Tabulky a rozpisy nikdo nenahrál déle než "
+          f"{STARI_DNI} dní ({len(stare)} stránek). Nahrajte je přes administraci webu → Data ze STIS.")
     sys.exit(2)
 
 
@@ -659,4 +760,4 @@ if __name__ == "__main__":
     except Exception as exc:  # pragma: no cover
         print(f"\nChyba: {exc}")
         sys.exit(1)
-    zkontroluj_odmitnuti()
+    zkontroluj_stari()
