@@ -27,10 +27,14 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Když STIS data nevydá (např. zablokuje automatické stahování), tento krok skončí
+      # chybou -> běh je červený a GitHub pošle upozornění e-mailem.
       - name: Spustit aktualizaci dat ze STIS
         run: python aktualizovat_data.py
 
       - name: Commitnout a nahrát změny (pokud STIS přinesl něco nového)
+        # uložit i to, co se stáhnout povedlo, když část STIS odmítl
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

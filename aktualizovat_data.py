@@ -104,6 +104,11 @@ def decode_mixed(raw):
     return "".join(out)
 
 
+# Stránky, které STIS odmítl vydat (vrátil jen krátkou "vítací" stránku bez obsahu).
+# Typicky když STIS zablokuje automatické stahování — viz kontrola na konci skriptu.
+ODMITNUTO = []
+
+
 def fetch(opener, path):
     """STIS bez ověřené session vrací jen prázdnou 'gate' stránku (pár set bajtů).
     Ověření session se dělá přidáním '?nuser=1' k dotazu — server na to odpoví
@@ -113,6 +118,8 @@ def fetch(opener, path):
     if len(raw) < 2000:
         sep = "&" if "?" in path else "?"
         raw = fetch_raw(opener, path + sep + "nuser=1")
+    if len(raw) < 2000:
+        ODMITNUTO.append(path)
     return decode_mixed(raw)
 
 
@@ -631,9 +638,25 @@ def main():
     print("\nHotovo.")
 
 
+def zkontroluj_odmitnuti():
+    """Když STIS místo obsahu vrátil jen prázdnou stránku, skončit CHYBOU (ne tiše),
+    aby GitHub Actions běh označil červeně a poslal upozornění e-mailem."""
+    if not ODMITNUTO:
+        return
+    print(f"\n[!] STIS odmítl vydat {len(ODMITNUTO)} stránek (vrátil jen prázdnou stránku bez dat), např.:")
+    for path in ODMITNUTO[:5]:
+        print(f"      {BASE}{path}")
+    print("    STIS nejspíš blokuje automatické stahování. Data na webu se NEAKTUALIZOVALA.")
+    # zvýrazněná chyba v přehledu běhu na GitHubu
+    print("::error title=STIS neposlal data::STIS odmítl automatické stahování "
+          f"({len(ODMITNUTO)} stránek) — data na webu se neaktualizovala. Podrobnosti v logu kroku.")
+    sys.exit(2)
+
+
 if __name__ == "__main__":
     try:
         main()
     except Exception as exc:  # pragma: no cover
         print(f"\nChyba: {exc}")
         sys.exit(1)
+    zkontroluj_odmitnuti()
