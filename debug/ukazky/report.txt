@@ -1,0 +1,6 @@
+tabulka.html: HTTP 202, 659 B, final=https://stis.ping-pong.cz/tabulka/svaz-420802/rocnik-2026/soutez-6722, title=STIS - Informační systém stolního tenisu, initTabData=False, table_los=False, headers={'Server': 'Apache/2.4.58 (Ubuntu)', 'Set-Cookie': 'PHPSESSID=roakuem36tcvb7sktpkioo65vu; path=/', 'Content-Type': 'text/html; charset=UTF-8'}
+tabulka_nuser1.html: HTTP 203, 473 B, final=https://stis.ping-pong.cz/tabulka/svaz-420802/rocnik-2026/soutez-6722?nuser=1, title=STIS - Informační systém stolního tenisu, initTabData=False, table_los=False, headers={'Server': 'Apache/2.4.58 (Ubuntu)', 'Content-Type': 'text/html; charset=UTF-8'}
+los.html: HTTP 202, 659 B, final=https://stis.ping-pong.cz/los-vse/svaz-420802/rocnik-2026/soutez-6722/druzstvo-66623, title=STIS - Informační systém stolního tenisu, initTabData=False, table_los=False, headers={'Server': 'Apache/2.4.58 (Ubuntu)', 'Content-Type': 'text/html; charset=UTF-8'}
+los_nuser1.html: HTTP 203, 473 B, final=https://stis.ping-pong.cz/los-vse/svaz-420802/rocnik-2026/soutez-6722/druzstvo-66623?nuser=1, title=STIS - Informační systém stolního tenisu, initTabData=False, table_los=False, headers={'Server': 'Apache/2.4.58 (Ubuntu)', 'Content-Type': 'text/html; charset=UTF-8'}
+fetch(tabulka): 462 znaků, initTabData=False, table_los=False
+fetch(los): 462 znaků, initTabData=False, table_los=False
