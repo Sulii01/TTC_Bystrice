@@ -324,5 +324,30 @@ všechny hry se sety a průběžným skóre a statistika jednotlivých hráčů.
 
 ---
 
+## 12. Data ze STIS od listopadu 2026 (tlačítko „Poslat na web TTC“)
+
+STIS od 18. 11. 2026 nedovoluje automatické stahování, proto skript `aktualizovat_data.py`
+už STIS sám nestahuje. Stránky STIS nahrává admin/editor ze svého prohlížeče:
+
+1. Administrace → **Data ze STIS** (`stis-import.html`). Tam je jednou potřeba přetáhnout
+   tlačítko **⇪ Poslat na web TTC** do lišty záložek prohlížeče.
+2. V seznamu na té stránce kliknout na **Otevřít na STIS**, na stránce STIS kliknout na
+   záložku **⇪ Poslat na web TTC** → otevře se okno, které stránku uloží do Supabase
+   (tabulka `stis_stranky`, viz `supabase/migrace-03-stranky-ze-stis.sql`).
+3. Automatická aktualizace (GitHub Actions) běží **každou hodinu** a nahrané stránky zpracuje
+   stejně jako dřív (tabulky, rozpis, výsledky, soupisky, zápisy, hráči).
+4. Každé **pondělí ráno** kontroluje, jestli tabulky a rozpisy někdo nahrál v posledních
+   10 dnech; když ne, běh skončí chybou a GitHub pošle e-mail.
+
+Stačí jednou týdně nahrát oddíl „Každý týden“ (4 rozpisy + 4 tabulky); zápisy nových zápasů,
+soupisky a stránky hráčů podle potřeby. Přehled toho, co je potřeba, je přímo na stránce
+Data ze STIS (`data/stis-potreba.json`).
+
+Na stránkách týmů je navíc sekce **Živě ze STIS** — stránky STIS vložené přímo do webu,
+takže tam jsou rozpis a tabulka vždy aktuální i bez nahrávání. Na hlavní stránce se zápasy,
+které už proběhly, v „Nejbližších zápasech“ samy označí jako proběhlé.
+
+---
+
 *Tento soubor si klidně upravujte a doplňujte — je jen pro vaši (a moji budoucí)
 orientaci ve webu, žádná část webu se podle něj automaticky negeneruje.*

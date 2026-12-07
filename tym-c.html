@@ -6,7 +6,7 @@
 <title>Tým C — TTC Bystřice</title>
 <meta name="description" content="TTC Bystřice C — Okresní soutěž 4. třídy OSST Frýdek-Místek. Tabulka soutěže, rozpis utkání a sestava týmu.">
 <link rel="icon" type="image/png" href="images/Logo.png">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 
@@ -171,7 +171,25 @@
 </section>
 
 <!-- SESTAVA TÝMU -->
-<section class="section section--alt">
+<!-- ŽIVĚ ZE STIS: stránky STIS vložené přímo do webu (vždy aktuální) -->
+<section class="section section--alt" id="zive">
+  <div class="container">
+    <div class="section__head">
+      <h2>Živě ze STIS</h2>
+      <a href="https://stis.ping-pong.cz/los-vse/svaz-420802/rocnik-2026/soutez-6726/druzstvo-66628" target="_blank" rel="noopener" class="btn btn--sm btn--ghost" data-zive-odkaz>Otevřít na STIS ↗</a>
+    </div>
+    <div class="admin__tabs zive__tabs" role="tablist">
+      <button type="button" class="admin__tab is-active" data-zive="https://stis.ping-pong.cz/los-vse/svaz-420802/rocnik-2026/soutez-6726/druzstvo-66628">Rozpis a výsledky</button>
+      <button type="button" class="admin__tab" data-zive="https://stis.ping-pong.cz/tabulka/svaz-420802/rocnik-2026/soutez-6726">Tabulka soutěže</button>
+    </div>
+    <div class="zive__okno">
+      <iframe src="https://stis.ping-pong.cz/los-vse/svaz-420802/rocnik-2026/soutez-6726/druzstvo-66628" title="Živý rozpis a výsledky ze STIS" loading="lazy" referrerpolicy="no-referrer"></iframe>
+    </div>
+    <p class="admin__muted zive__pozn">Aktuální údaje přímo ze systému STIS ČAST. Pokud se výše nic nezobrazí, otevřete stránku tlačítkem <strong>Otevřít na STIS</strong>.</p>
+  </div>
+</section>
+
+<section class="section">
   <div class="container">
     <div class="section__head">
       <h2>Sestava týmu</h2>
@@ -216,6 +234,6 @@
   </div>
 </footer>
 
-<script src="js/main.js?v=11"></script>
+<script src="js/main.js?v=12"></script>
 </body>
 </html>
