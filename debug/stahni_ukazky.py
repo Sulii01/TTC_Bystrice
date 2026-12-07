@@ -1,4 +1,4 @@
-# Dočasný průzkum: co STIS vrací skriptu z GitHub Actions (spouští GitHub Actions).
+# Dočasný průzkum (2): co STIS vrací skriptu z GitHub Actions (spouští GitHub Actions).
 import os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import aktualizovat_data as a
@@ -22,6 +22,17 @@ for name, path in paths.items():
         txt = a.decode_mixed(raw) if isinstance(raw, bytes) else str(raw)
         report.append(f"{fn}: HTTP {code}, {len(raw)} B, final={final}, title={re.search(r'<title>(.*?)</title>', txt, re.S).group(1).strip() if '<title>' in txt else '-'}"
                       f", initTabData={'initTabData' in txt}, table_los={'table los' in txt}, headers={ {k:v for k,v in hdr.items() if k.lower() in ('server','set-cookie','cf-ray','location','content-type')} }")
+# ochranný skript STIS
+for js in ["/Lib/userstyle.js"]:
+    op2 = a.make_opener()
+    try:
+        a.fetch_raw(op2, paths["tabulka"])   # nejdřív stránka (cookie PHPSESSID)
+        req = a.Request(a.BASE + js, headers={"User-Agent": a.UA, "Referer": a.BASE + paths["tabulka"]})
+        with op2.open(req, timeout=25) as r:
+            open(os.path.join(OUT, "userstyle.js.txt"), "wb").write(r.read())
+            report.append(f"{js}: HTTP {r.status}, hlavičky {dict(r.headers)}")
+    except Exception as e:
+        report.append(f"{js}: {e!r}")
 # a ještě přes fetch() ze skriptu
 for name, path in paths.items():
     txt = a.fetch(a.make_opener(), path)
