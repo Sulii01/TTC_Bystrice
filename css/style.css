@@ -889,3 +889,24 @@ table.tabulka tr.tabulka--nas td{ color: var(--yellow); font-weight: 600; }
 .match-card__probehl{ color: var(--grey); font-size: .9rem; margin: 6px 0 14px; }
 .stis-hotovo{ color: var(--yellow); font-weight: 600; margin: 0 0 8px; }
 .stis-prepinac{ margin-top: 26px; text-align: center; }
+
+/* ---------- Hráči klubu (hraci.html) ---------- */
+.hraci-filtr{ margin-bottom: 22px; }
+.hraci-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.hraci-grid > .gallery-empty{ grid-column: 1 / -1; }
+.hrac-karta{
+  display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden; color: var(--white);
+  background: linear-gradient(180deg, #141414 0%, #0c0c0c 100%); border: 1px solid var(--card-border);
+  transition: transform .2s ease, border-color .2s ease;
+}
+.hrac-karta:hover{ transform: translateY(-4px); border-color: rgba(255,230,0,.55); color: var(--white); }
+.hrac-karta__foto{ aspect-ratio: 3 / 4; background: #111; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.hrac-karta__foto svg{ width: 40%; fill: #262626; }
+.hrac-karta__foto img{ width: 100%; height: 100%; object-fit: cover; }
+.hrac-karta__telo{ padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; border-top: 3px solid var(--yellow); }
+.hrac-karta__jmeno{ font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1.05rem; line-height: 1.2; }
+.hrac-karta__str{ color: var(--yellow); font-family: 'Oswald', sans-serif; font-weight: 600; font-size: .9rem; }
+.hrac-karta__tymy{ display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.hrac-karta__tym{ background: var(--yellow); color: var(--black); font-family: 'Oswald', sans-serif; font-weight: 700; font-size: .72rem; padding: 1px 8px; border-radius: 999px; }
+.hrac-karta__mimo{ color: var(--grey-dark); font-size: .75rem; }
+@media (max-width: 600px){ .hraci-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }

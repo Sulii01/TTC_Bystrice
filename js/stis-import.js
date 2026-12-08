@@ -55,7 +55,8 @@
       [/^\/los-vse\/.*\/soutez-(\d+)\/druzstvo-(\d+)/, 'los/$1/$2', 'Rozpis a výsledky družstva'],
       [/^\/soupisky\/.*\/soutez-(\d+)/, 'soupiska/$1', 'Soupiska'],
       [/^\/hrac-(\d+)/, 'hrac/$1', 'Stránka hráče'],
-      [/^\/zapis\/.*\/utkani-(\d+)/, 'zapis/$1', 'Zápis o utkání']
+      [/^\/zapis\/.*\/utkani-(\d+)/, 'zapis/$1', 'Zápis o utkání'],
+      [/^\/oddil-(\d+)/, 'oddil/$1', 'Stránka oddílu (seznam hráčů)']
     ];
     for (var i = 0; i < pravidla.length; i++) {
       var m = pravidla[i][0].exec(cesta);
@@ -169,7 +170,7 @@
       var skupiny = [
         ['povinne', 'Každý týden', 'Rozpisy a tabulky všech družstev — z nich jsou výsledky, nejbližší zápasy a tabulky na webu.'],
         ['zapisy', 'Zápisy o utkání', 'Stačí jednou po odehrání zápasu. Nahoře jsou nejnovější.'],
-        ['obcas', 'Soupisky', 'Jen když se soupiska změní.'],
+        ['obcas', 'Soupisky a oddíl', 'Jen když se soupiska nebo seznam hráčů oddílu změní.'],
         ['hraci', 'Stránky hráčů', 'Graf STR a historie hráče — stačí jednou za čas.']
       ];
       // Ukázat jen to, co je potřeba nahrát: nikdy nenahrané a nahrané před AKTUALNI_DNI a více dny.
