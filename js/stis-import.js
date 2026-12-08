@@ -158,53 +158,127 @@
   }
   var AKTUALNI_DNI = 4;     // stránky nahrané před méně než 4 dny se v seznamu neukazují
   var zobrazitVse = false;
+  var filtrDruh = '', filtrTym = '';   // filtr nad seznamem (druh stránky, tým)
+  try {
+    filtrDruh = sessionStorage.getItem('stis-filtr-druh') || '';
+    filtrTym = sessionStorage.getItem('stis-filtr-tym') || '';
+  } catch (e) { /* bez úložiště se filtr jen nepamatuje */ }
+  var SKUPINY = [
+    ['povinne', 'Každý týden', 'Rozpisy a tabulky všech družstev — z nich jsou výsledky, nejbližší zápasy a tabulky na webu.'],
+    ['zapisy', 'Zápisy o utkání', 'Stačí jednou po odehrání zápasu. Nahoře jsou nejnovější.'],
+    ['obcas', 'Soupisky a oddíl', 'Jen když se soupiska nebo seznam hráčů oddílu změní.'],
+    ['hraci', 'Stránky hráčů', 'Graf STR a historie hráče — stačí jednou za čas.']
+  ];
+  var data = null;          // {potreba, kdy, tymyHracu} — načteno jednou, filtr jen překresluje
+  var otevreno = {};        // stránky, které už uživatel v této návštěvě otevřel na STIS
+
   function nactiSeznam() {
     Promise.all([
       fetch('data/stis-potreba.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
-      sb.from('stis_stranky').select('klic, ulozeno')
+      sb.from('stis_stranky').select('klic, ulozeno'),
+      fetch('data/hraci/index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
     ]).then(function (v) {
-      var potreba = v[0], res = v[1];
+      var res = v[1];
       if (res.error) throw res.error;
-      var kdy = {};
+      var kdy = {}, tymyHracu = {};
       res.data.forEach(function (r) { kdy[r.klic] = r.ulozeno; });
-      var skupiny = [
-        ['povinne', 'Každý týden', 'Rozpisy a tabulky všech družstev — z nich jsou výsledky, nejbližší zápasy a tabulky na webu.'],
-        ['zapisy', 'Zápisy o utkání', 'Stačí jednou po odehrání zápasu. Nahoře jsou nejnovější.'],
-        ['obcas', 'Soupisky a oddíl', 'Jen když se soupiska nebo seznam hráčů oddílu změní.'],
-        ['hraci', 'Stránky hráčů', 'Graf STR a historie hráče — stačí jednou za čas.']
-      ];
-      // Ukázat jen to, co je potřeba nahrát: nikdy nenahrané a nahrané před AKTUALNI_DNI a více dny.
-      // Zápisy, které jsou na webu z dřívějška (odehraný zápis se nemění), se neukazují.
-      function potreba_nahrat(p) {
-        var dni = stari(kdy[p.klic]);
-        if (dni === null) return !p.hotovo;
-        return dni >= AKTUALNI_DNI;
-      }
-      var skryto = 0;
-      $('seznam').innerHTML = skupiny.map(function (g) {
-        var vsechny = potreba.filter(function (p) { return p.skupina === g[0]; });
-        if (!vsechny.length) return '';
-        var polozky = zobrazitVse ? vsechny : vsechny.filter(potreba_nahrat);
-        skryto += vsechny.length - polozky.length;
-        if (g[0] === 'zapisy') {   // zápisy: nahoře ty, které na webu ještě nejsou
-          polozky.sort(function (a, b) { return (a.hotovo || kdy[a.klic] ? 1 : 0) - (b.hotovo || kdy[b.klic] ? 1 : 0); });
-        }
-        return '<h2 class="admin__h">' + g[1] + '</h2><p class="admin__muted">' + g[2] + '</p>' +
-          (polozky.length ? '<div class="admin__list">' + polozky.map(function (p) {
-            return '<div class="admin__item stis-polozka"><div><strong class="admin__item-title">' + esc(p.popis) + '</strong>' +
-              stav(stari(kdy[p.klic]), p.hotovo) + '</div>' +
-              '<a class="btn btn--sm btn--ghost" href="' + esc(p.url) + '" target="_blank" rel="noopener">Otevřít na STIS ↗</a></div>';
-          }).join('') + '</div>' : '<p class="stis-hotovo">✓ Vše aktuální — není potřeba nic nahrávat.</p>');
-      }).join('') || '<p class="admin__muted">Seznam stránek se objeví po první automatické aktualizaci webu.</p>';
-      if (skryto || zobrazitVse) {
-        $('seznam').innerHTML += '<p class="stis-prepinac"><button type="button" class="btn btn--sm btn--ghost" id="prepnout-vse">' +
-          (zobrazitVse ? 'Zobrazit jen to, co je potřeba nahrát' : 'Zobrazit i aktuální (' + skryto + ')') + '</button></p>';
-        $('prepnout-vse').addEventListener('click', function () { zobrazitVse = !zobrazitVse; nactiSeznam(); });
-      }
+      (v[2] || []).forEach(function (h) { tymyHracu['hrac/' + h.id] = h.tymy || []; });
+      data = { potreba: v[0] || [], kdy: kdy, tymyHracu: tymyHracu };
+      vykresli();
     }).catch(function (err) {
       $('seznam').innerHTML = '<p class="admin__msg">Seznam se nepodařilo načíst: ' + esc((err && err.message) || err) + '</p>';
     });
   }
+
+  // Týmy, ke kterým stránka patří (z popisu „Tým A — …“, u hráčů ze soupisek). Prázdné = oddíl apod.
+  function tymyPolozky(p) {
+    var m = /^Tým ([A-D])\b/.exec(p.popis || '');
+    if (m) return [m[1]];
+    return data.tymyHracu[p.klic] || [];
+  }
+
+  function vykresli() {
+    var kdy = data.kdy;
+    // Ukázat jen to, co je potřeba nahrát: nikdy nenahrané a nahrané před AKTUALNI_DNI a více dny.
+    // Zápisy, které jsou na webu z dřívějška (odehraný zápis se nemění), se neukazují.
+    function potreba_nahrat(p) {
+      var dni = stari(kdy[p.klic]);
+      if (dni === null) return !p.hotovo;
+      return dni >= AKTUALNI_DNI;
+    }
+    function podleTymu(p) { return !filtrTym || tymyPolozky(p).indexOf(filtrTym) >= 0; }
+    var viditelne = data.potreba.filter(function (p) { return podleTymu(p) && (zobrazitVse || potreba_nahrat(p)); });
+    var skryto = data.potreba.filter(function (p) { return podleTymu(p) && !potreba_nahrat(p); }).length;
+
+    // --- lišta filtru ---
+    var pocet = function (druh) { return viditelne.filter(function (p) { return !druh || p.skupina === druh; }).length; };
+    var cip = function (attr, hodnota, aktivni, text) {
+      return '<button type="button" class="album-nav__rok' + (aktivni ? ' is-active' : '') + '" ' + attr + '="' + hodnota + '">' + text + '</button>';
+    };
+    $('stis-filtr').innerHTML =
+      '<div class="album-nav">' + cip('data-druh', '', !filtrDruh, 'Vše <span class="stis-pocet">' + pocet('') + '</span>') +
+        SKUPINY.map(function (g) {
+          return cip('data-druh', g[0], filtrDruh === g[0], g[1] + ' <span class="stis-pocet">' + pocet(g[0]) + '</span>');
+        }).join('') + '</div>' +
+      '<div class="album-nav">' + cip('data-tym', '', !filtrTym, 'Všechny týmy') +
+        ['A', 'B', 'C', 'D'].map(function (t) { return cip('data-tym', t, filtrTym === t, 'Tým ' + t); }).join('') +
+        '<label class="admin__check stis-filtr__vse"><input type="checkbox" id="prepnout-vse"' + (zobrazitVse ? ' checked' : '') + '> ' +
+        'Zobrazit i aktuální' + (skryto ? ' (' + skryto + ')' : '') + '</label></div>';
+    $('stis-filtr').hidden = false;
+    var hl = document.querySelector('header.site');   // pod průhlednou hlavičkou, která se také drží nahoře
+    $('stis-filtr').style.top = (hl ? hl.offsetHeight : 0) + 'px';
+
+    // --- seznam ---
+    var html = SKUPINY.filter(function (g) { return !filtrDruh || filtrDruh === g[0]; }).map(function (g) {
+      var vsechny = data.potreba.filter(function (p) { return p.skupina === g[0] && podleTymu(p); });
+      if (!vsechny.length) return '';
+      var polozky = viditelne.filter(function (p) { return p.skupina === g[0]; });
+      if (g[0] === 'zapisy') {   // zápisy: nahoře ty, které na webu ještě nejsou
+        polozky.sort(function (a, b) { return (a.hotovo || kdy[a.klic] ? 1 : 0) - (b.hotovo || kdy[b.klic] ? 1 : 0); });
+      }
+      return '<h2 class="admin__h">' + g[1] + '</h2><p class="admin__muted">' + g[2] + '</p>' +
+        (polozky.length ? '<div class="admin__list">' + polozky.map(function (p) {
+          return '<div class="admin__item stis-polozka' + (otevreno[p.klic] ? ' is-otevreno' : '') + '"><div><strong class="admin__item-title">' + esc(p.popis) + '</strong>' +
+            stav(stari(kdy[p.klic]), p.hotovo) + (otevreno[p.klic] ? ' <span class="stis-otevreno">otevřeno</span>' : '') + '</div>' +
+            '<a class="btn btn--sm btn--ghost" href="' + esc(p.url) + '" target="_blank" rel="noopener" data-klic="' + esc(p.klic) + '">Otevřít na STIS ↗</a></div>';
+        }).join('') + '</div>' : '<p class="stis-hotovo">✓ Vše aktuální — není potřeba nic nahrávat.</p>');
+    }).join('');
+    $('seznam').innerHTML = html || (data.potreba.length
+      ? '<p class="stis-hotovo">✓ Pro tento výběr není nic k nahrání.</p>'
+      : '<p class="admin__muted">Seznam stránek se objeví po první automatické aktualizaci webu.</p>');
+  }
+
+  $('stis-filtr').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-druh], [data-tym]');
+    if (!b) return;
+    if (b.hasAttribute('data-druh')) filtrDruh = b.getAttribute('data-druh');
+    else filtrTym = b.getAttribute('data-tym');
+    try {
+      sessionStorage.setItem('stis-filtr-druh', filtrDruh);
+      sessionStorage.setItem('stis-filtr-tym', filtrTym);
+    } catch (err) { /* nevadí */ }
+    vykresli();
+  });
+  $('stis-filtr').addEventListener('change', function (e) {
+    if (e.target.id === 'prepnout-vse') { zobrazitVse = e.target.checked; vykresli(); }
+  });
+  // otevřenou stránku označit, ať je vidět, kde jsem skončil
+  $('seznam').addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-klic]');
+    if (!a) return;
+    otevreno[a.getAttribute('data-klic')] = true;
+    setTimeout(vykresli, 0);
+  });
+  // po návratu na kartu (po odeslání stránky ze STIS) obnovit stavy „dnes“
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && data && !$('panel').hidden) nactiSeznam();
+  });
+
+  // návod jde sbalit; po prvním sbalení zůstane sbalený i příště
+  try { if (localStorage.getItem('stis-navod-zavreno') === '1') $('navod').open = false; } catch (e) { /* nevadí */ }
+  $('navod').addEventListener('toggle', function () {
+    try { localStorage.setItem('stis-navod-zavreno', $('navod').open ? '0' : '1'); } catch (e) { /* nevadí */ }
+  });
 
   // ---------- záložka „Poslat na web TTC“ (bookmarklet) ----------
   // Běží na stránce STIS v prohlížeči uživatele: znovu načte právě otevřenou stránku
