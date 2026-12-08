@@ -1,0 +1,151 @@
+# TTC Bystřice — web oddílu stolního tenisu
+
+🌐 **Web:** https://sulii01.github.io/TTC_Bystrice/
+🔐 **Administrace:** https://sulii01.github.io/TTC_Bystrice/admin.html
+📥 **Data ze STIS (nahrávání):** https://sulii01.github.io/TTC_Bystrice/stis-import.html
+📦 **Repozitář:** https://github.com/Sulii01/TTC_Bystrice
+
+Klubový web TTC Bystřice (Bystřice nad Olší, OSST Frýdek-Místek, ID oddílu na STIS `420802047`),
+4 družstva mužů A–D. Statický web na **GitHub Pages** (větev `main`), data o soutěžích ze systému
+**STIS ČAST** (stis.ping-pong.cz), aktuality/galerie/uživatelé v **Supabase**.
+Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–12).
+
+---
+
+## Pravidla pro práci v tomto repozitáři
+
+- **Jazyk:** web, texty, komentáře v kódu, commity i PR **česky**. S uživatelem komunikovat česky,
+  srozumitelně (není programátor), s konkrétními kroky klikání.
+- **Postup změn:** vývoj ve větvi `claude/nice-volta-gaw8ow` → PR do `main` → sloučit **squash**
+  (aby se do historie `main` nedostaly dočasné/průzkumné commity). Web se nasadí z `main` (GitHub Pages, 1–3 min).
+- **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
+- **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
+  (aktuálně `v=14`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+- **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
+  na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
+  Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
+  proti zkušebním náhradám (Playwright `route`) a se vzorky stránek STIS z historie gitu
+  (commity `1a13a9b` hráči/soupiska, `207acdb` zápisy).
+- **STIS neobcházet:** STIS od 18. 11. 2026 blokuje automatické stahování. **Nikdy** ochranu neobcházet
+  (žádný headless prohlížeč, maskování, neoficiální API). Data jen přes tlačítko „Poslat na web TTC“
+  (člověk otevře stránku ve svém prohlížeči) nebo po případném souhlasu STIS (e-mail s žádostí odeslán/připraven).
+- **Odkazy na STIS** jen na stránkách týmů (tabulka, rozpis, sestava, „Otevřít na STIS“), v přehledu
+  Data ze STIS, v patičce a u „Živé rozlosování na STIS“. Na stránkách hráčů a zápisů ne.
+- **Tajné údaje:** do repozitáře patří jen veřejný Supabase klíč `sb_publishable_…`. Nikdy `sb_secret_…`.
+- **Změny databáze** = nový soubor `supabase/migrace-NN-….sql` (idempotentní) + upravit `schema.sql`;
+  uživatel ho spustí v Supabase SQL Editoru. Nasazovat kód, který migraci potřebuje, až **po** jejím spuštění.
+
+---
+
+## Struktura
+
+| Soubor / složka | Co to je |
+|---|---|
+| `index.html` | hlavní stránka: úvod, aktuality (Supabase), výsledky posledních zápasů, nejbližší zápasy, naše týmy, tabulky soutěží, „Přijďte si zahrát“, fotogalerie |
+| `tym-a.html` … `tym-d.html` | stránky družstev: info, tabulka, rozpis (skóre → `zapas.html`), sestava (jména → `hrac.html`) |
+| `hrac.html` + `js/hrac.js` | detail hráče (`?id=`): STR, graf (Chart.js 4.4.1), nejcennější výhry, bilance, historie sezón, zápasy, statistika soupeřů, fotka `images/hraci/ID.jpg` |
+| `hraci.html` + `js/hraci.js` | přehled všech hráčů klubu (z `data/hraci/index.json`), filtr A–D |
+| `zapas.html` + `js/zapas.js` | zápis o utkání (`?id=` utkání): výsledek, hry se sety, statistika hráčů |
+| `galerie.html` | fotogalerie — alba podle let (`?rok=`), data ze Supabase |
+| `admin.html` + `js/admin.js` | administrace: přihlášení, aktuality (s fotkou), fotogalerie, změna hesla |
+| `stis-import.html` + `js/stis-import.js` | Data ze STIS: tlačítko (bookmarklet) „Poslat na web TTC“ + přehled stránek k nahrání |
+| `js/obsah.js` | načítání aktualit a fotek ze Supabase na veřejné stránky |
+| `js/main.js` | menu, lightbox galerie, označení proběhlých „nejbližších zápasů“ |
+| `js/supabase-config.js` | URL projektu + veřejný klíč Supabase, názvy bucketů |
+| `css/style.css` | celý vzhled (barvy v `:root`) |
+| `aktualizovat_data.py` | zpracování dat ze STIS → HTML stránky a `data/*.json` |
+| `stis_hraci.py`, `stis_zapisy.py` | parsery stránky hráče a zápisu o utkání |
+| `data/hraci/ID.json`, `index.json` | data hráčů (generuje skript) |
+| `data/zapisy/ID.json`, `index.json` | zápisy o utkání (generuje skript) |
+| `data/stis-potreba.json` | seznam stránek STIS k nahrání (generuje skript) |
+| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS) |
+| `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy (SVG/PNG/EPS) v `tisk/qr/` |
+| `images/` | `Logo.png` (průhledné), `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů, ručně) |
+| `.github/workflows/` | `aktualizovat-data.yml` (každou hodinu), `supabase-probuzeni.yml` (každé 3 dny) |
+| `zapisky.md` | podrobný návod pro správce webu |
+
+Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!-- DATA:XXX:END -->` —
+skript přepisuje jen obsah mezi nimi (TABULKA, ROZPIS, SOUPISKA, VYSLEDKY:A–D, NEJBLIZSI:A–D,
+TABULKA:A–D, STAV). Ručně se mezi nimi neupravuje.
+
+---
+
+## Data ze STIS (jak to funguje teď)
+
+1. STIS od 18. 11. 2026 automatické stahování blokuje (vrací prázdnou stránku, kód 203).
+2. Admin/editor v `stis-import.html` jednou přetáhne do záložek tlačítko **⇪ Poslat na web TTC** (bookmarklet).
+3. Na stránce STIS klikne na záložku → bookmarklet znovu načte **právě otevřenou** stránku (1 požadavek),
+   zkomprimuje (gzip+base64), otevře okno `stis-import.html` a pošle ji `postMessage`
+   (kontrola původu `https://stis.ping-pong.cz`). Okno ji uloží do Supabase `stis_stranky`
+   (klíč např. `tabulka/6722`, `los/6722/66623`, `soupiska/6722`, `hrac/43941`, `zapis/672666`, `oddil/420802047`).
+4. GitHub Actions `aktualizovat-data.yml` běží **každou hodinu**: `aktualizovat_data.py` načte nahrané
+   stránky (`fetch()` čte z Supabase místo STIS), zpracuje je stejně jako dřív a commitne změny.
+5. **Každé pondělí** (`41 6 * * 1`, `TTC_KONTROLA_STARI=1`) kontrola: tabulky/rozpisy starší než 10 dní
+   → běh skončí chybou → GitHub pošle e-mail.
+6. Přehled v `stis-import.html` ukazuje jen stránky k nahrání (nenahrané nebo starší než 4 dny);
+   „na webu“ = zápis je na webu z doby před blokací (netřeba nahrávat).
+
+Klíče stránek musí odpovídat ve **dvou místech**: `klic_stranky()` v `aktualizovat_data.py`
+a `klicStranky()` v `js/stis-import.js`.
+
+Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstane prázdné, i s `?nuser=1`).
+
+---
+
+## Supabase (projekt `ttc-bystrice`)
+
+- URL `https://fptbjlorsntkhvxwipbk.supabase.co`, klíč `sb_publishable_CSbr0yhY2wwplXYcohfMfQ_URL_W_e0` (veřejný).
+- Tabulky: `aktuality` (vč. `foto`), `galerie` (vč. `rok`), `role_uzivatelu` (`admin`/`editor`),
+  `stis_stranky`. Storage buckety `galerie`, `aktuality` (veřejné pro čtení).
+- Oprávnění řeší RLS: čte každý; editor přidává a upravuje/maže jen svoje; admin vše.
+  `stis_stranky`: nahrávat smí admin i editor, mazat admin.
+- Uživatele vytváří správce v Supabase (Authentication → Add user, Auto Confirm) + řádek v `role_uzivatelu`
+  (SQL v `zapisky.md` sekce 9). Registrace je vypnutá. Zatím jediný uživatel: správce (admin).
+- Přihlášení v administraci: jen `sessionStorage` (po zavření prohlížeče odhlášení), odhlášení po
+  30 min nečinnosti (`NECINNOST_MIN` v `js/admin.js` a `js/stis-import.js`).
+- Bezplatný projekt se po 7 dnech bez aktivity uspí → `supabase-probuzeni.yml` se připojí každé 3 dny
+  (a ověří sloupce `galerie.rok`, `aktuality.foto`).
+- Fotky se před nahráním zmenšují v prohlížeči na max. 1600 px (JPEG).
+
+---
+
+## Vzhled
+
+- Barvy podle banneru: sytá žlutá `--yellow: #ffe600`, čistá černá `--bg: #000`; žádná červená
+  (kromě `--danger` pro chyby/mazání v administraci). Prohra = bílý obrysový štítek, výhra = žlutý.
+- Písma: **Oswald** (nadpisy, velká písmena), **Inter** (text). Kořenová velikost `18px`.
+- Karty se zaoblením 16 px, jemný rámeček, po najetí žlutý obrys; kulatá tlačítka; průhledná hlavička.
+- Logo `images/Logo.png` (vyříznuté z JPG), banner `images/Banner-bez-textu.jpg`
+  (na mobilu posunutý na hráče, za textem ztmavení).
+
+---
+
+## Historie (co jsme dělali)
+
+1. **Výsledky posledních zápasů** — zvýraznění vítěze (žluté skóre, tučně), názvy týmů se nedělí,
+   skryté „tipy pro správce“, větší texty.
+2. **Oprava parseru výsledku** (STIS změnil buňku → vypisoval se detail zápasu místo skóre);
+   workflow jen nad `main`, `__pycache__` do `.gitignore`.
+3. **Tlačítko výsledku** vede na konkrétní zápas.
+4. **Úpravy webu:** mobilní tabulky, nejbližší zápasy pod sebou, sjednocená tlačítka, logo bez pozadí,
+   banner bez useknutého textu, jednotné menu a patička, rozpis se štítky Výhra/Prohra/Remíza,
+   sekce „Přijďte si zahrát“.
+5. **Administrace (Supabase):** přihlášení, role, aktuality, fotogalerie; později **alba podle let**,
+   **fotky u aktualit**, automatické odhlášení, textové pole jen do výšky.
+6. **Detail hráče** (`hrac.html`) se vším ze STIS vč. grafu; **zápis o utkání** (`zapas.html`) místo odkazů na STIS.
+7. **Nový vzhled** černo-žlutý podle banneru, modernější design; patička bez sloupce týmů.
+8. **Tisk:** QR kód na web (vlastní, statický, s logem, korekce H), list A5 ke stolům, 2×A5 na A4.
+9. **STIS zablokoval stahování (18. 11. 2026):** nejdřív chyba + e-mail při blokaci, pak náhrada
+   tlačítkem „Poslat na web TTC“ + hodinové zpracování + týdenní kontrola stáří;
+   pokus o vložení STIS (iframe) nefunguje → odstraněn.
+10. **Hráči klubu** (`hraci.html`) + nahrávání stránky oddílu (všech 31 hráčů, ne jen 24 ze soupisek).
+
+## Otevřené věci
+
+- **Žádost STIS** o povolení automatického stahování / API — e-mail připraven (text v historii konverzace);
+  po odpovědi upravit `fetch()` v `aktualizovat_data.py`.
+- **Fotky hráčů** — uživatel je bude přidávat ručně do `images/hraci/ID.jpg`.
+- **Tréninky a adresa herny** — v `index.html` (sekce „Přijďte si zahrát“) zakomentovaná místa na doplnění.
+- Stránku oddílu na STIS jsme neviděli zevnitř — parser bere všechny odkazy `/hrac-ID/`; kdyby se do
+  přehledu dostal hráč cizího oddílu, zpřesnit `oddil_html` v `aktualizovat_data.py`.
+- GitHub Actions hlásí zastaralý Node 20 u `actions/checkout@v4` a `actions/setup-python@v5` (jen varování).
