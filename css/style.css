@@ -889,6 +889,21 @@ table.tabulka tr.tabulka--nas td{ color: var(--yellow); font-weight: 600; }
 .match-card__probehl{ color: var(--grey); font-size: .9rem; margin: 6px 0 14px; }
 .stis-hotovo{ color: var(--yellow); font-weight: 600; margin: 0 0 8px; }
 .stis-prepinac{ margin-top: 26px; text-align: center; }
+/* návod na stis-import.html jde sbalit */
+.stis-navod summary{ cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stis-navod summary::-webkit-details-marker{ display: none; }
+.stis-navod summary::after{ content: '▾'; color: var(--yellow); font-size: 1.2rem; transition: transform .2s; }
+.stis-navod:not([open]) summary::after{ transform: rotate(-90deg); }
+.stis-navod:not([open]) summary h2{ margin: 0; }
+/* filtr seznamu stránek — drží se nahoře při posouvání */
+.stis-filtr{ position: sticky; top: 0; z-index: 5; display: grid; gap: 10px; margin: 0 -8px 8px; padding: 12px 8px;
+  background: rgba(0,0,0,.92); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(255,255,255,.1); }
+.stis-filtr .admin__check{ margin: 0 0 0 auto; font-size: .85rem; }
+.stis-pocet{ opacity: .7; margin-left: 2px; }
+.album-nav__rok.is-active .stis-pocet{ opacity: 1; }
+.stis-polozka.is-otevreno{ opacity: .55; }
+.stis-otevreno{ font-size: .78rem; color: var(--grey); margin-left: 6px; }
+@media (max-width: 600px){ .stis-filtr .admin__check{ margin-left: 0; } }
 
 /* ---------- Hráči klubu (hraci.html) ---------- */
 .hraci-filtr{ margin-bottom: 22px; }

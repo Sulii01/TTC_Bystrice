@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Data ze STIS — TTC Bystřice</title>
 <link rel="icon" type="image/png" href="images/Logo.png">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body class="admin">
 
@@ -44,8 +44,8 @@
         <div class="admin__bar-actions"><button class="btn btn--sm btn--ghost" id="btn-odhlasit" type="button">Odhlásit</button></div>
       </div>
 
-      <div class="card stis-navod">
-        <h2>Jak aktualizovat data ze STIS</h2>
+      <details class="card stis-navod" id="navod" open>
+        <summary><h2>Jak aktualizovat data ze STIS</h2></summary>
         <p>STIS nedovoluje, aby si web stahoval data sám. Stačí ale stránku STIS otevřít ve svém prohlížeči a poslat ji na web jedním kliknutím:</p>
         <ol>
           <li><strong>Jednou:</strong> přetáhněte tlačítko níže myší do <em>lišty záložek</em> prohlížeče (lištu zapnete Ctrl+Shift+B).
@@ -57,7 +57,9 @@
           <li>Hotovo — web si nahrané stránky zpracuje <strong>do hodiny</strong>.</li>
         </ol>
         <p class="admin__muted">V seznamu níže jsou jen stránky, které je potřeba nahrát (nikdy nenahrané nebo nahrané před 4 a více dny). Co je aktuální, se skryje. Stačí jednou týdně projít oddíl „Každý týden“, zápisy nových zápasů a ostatní podle potřeby.</p>
-      </div>
+      </details>
+
+      <div id="stis-filtr" class="stis-filtr" hidden></div>
 
       <div id="seznam"><p class="admin__muted">Načítám seznam stránek…</p></div>
     </section>
@@ -67,7 +69,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<script src="js/supabase-config.js?v=14"></script>
-<script src="js/stis-import.js?v=14"></script>
+<script src="js/supabase-config.js?v=15"></script>
+<script src="js/stis-import.js?v=15"></script>
 </body>
 </html>
