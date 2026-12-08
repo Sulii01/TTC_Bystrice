@@ -894,3 +894,10 @@ table.tabulka tr.tabulka--nas td{ color: var(--yellow); font-weight: 600; }
 
 /* nejbližší zápas, který už proběhl (skryje js/main.js) */
 .match-card__probehl{ color: var(--grey); font-size: .9rem; margin: 6px 0 14px; }
+
+/* náhled varianty „Jen živě ze STIS“ (nahled-zive.html) */
+.nahled-lista{ background: var(--yellow); color: var(--black); text-align: center; font-size: .85rem; font-weight: 600; padding: 8px 16px; }
+.nahled-lista a{ color: var(--black); text-decoration: underline; }
+.zive__tymy{ margin-bottom: 6px; flex-wrap: wrap; }
+.zive__tymy small{ font-family: 'Inter', sans-serif; text-transform: none; font-size: .7rem; color: var(--grey-dark); margin-left: 4px; }
+.zive__tymy .is-active small{ color: var(--grey); }
