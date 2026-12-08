@@ -83,7 +83,7 @@
     }, { onConflict: 'klic' }).select('klic').then(function (res) {
       if (res.error) throw res.error;
       if (!res.data || !res.data.length) throw new Error('permission denied');
-      zobrazPrijato('✓ Uloženo: <strong>' + esc(k.druh) + '</strong>. Na webu se projeví do hodiny.' +
+      zobrazPrijato('✓ Uloženo: <strong>' + esc(k.druh) + '</strong>. Na webu se projeví za 2–3 minuty.' +
         '<br><span class="admin__muted">Okno můžete zavřít, nebo nechat otevřené pro další stránky.</span>', true);
       nactiSeznam();
     }).catch(function (err) {

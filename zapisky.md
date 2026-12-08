@@ -347,6 +347,40 @@ Vložit stránky STIS přímo do webu (iframe) nejde — STIS to nedovoluje (okn
 vyzkoušeno 12/2026). Na hlavní stránce se zápasy, které už proběhly, v „Nejbližších zápasech“
 samy označí jako proběhlé.
 
+## 13. Okamžité zpracování po nahrání ze STIS
+
+Po kliknutí na „Poslat na web TTC“ databáze Supabase sama řekne GitHubu, ať nahranou
+stránku hned zpracuje → na webu je **za 2–3 minuty**. (Samotný hodinový běh GitHub často
+vynechává — v prosinci 2026 proběhl jen asi jednou denně.) Hodinový běh zůstává jako záloha.
+
+Potřebuje to jednou nastavit **přístupový klíč GitHubu** uložený v trezoru Supabase:
+
+**A) Klíč na GitHubu**
+1. github.com → vpravo nahoře vaše ikona → **Settings** → vlevo úplně dole **Developer settings**
+   → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. *Token name:* `Supabase – aktualizace webu`; *Expiration:* nejdelší možná (poznamenejte si datum).
+3. *Repository access:* **Only select repositories** → `TTC_Bystrice`.
+4. *Permissions* → **Repository permissions** → **Actions** → **Read and write**. Nic dalšího.
+   (Klíč umí jen spustit zpracování dat, obsah webu měnit nemůže.)
+5. **Generate token** → zkopírovat klíč (`github_pat_…`). Nikomu ho neposílejte.
+
+**B) Supabase**
+1. SQL Editor → New query → vložit celý soubor `supabase/migrace-04-okamzite-zpracovani.sql` → **Run**.
+2. Nová query, vložit (místo `VLOŽTE_KLÍČ` váš klíč, apostrofy nechat) → **Run**:
+   ```sql
+   select vault.create_secret('VLOŽTE_KLÍČ', 'github_token');
+   ```
+3. Tuto query pak smažte (ať klíč nezůstane v uložených dotazech).
+
+**Vyzkoušení:** nahrajte libovolnou stránku ze STIS a do minuty se v GitHubu → Actions →
+„Aktualizace dat ze STIS“ objeví nový běh.
+
+**Výměna klíče** (po vypršení — GitHub předem pošle e-mail): vytvořit nový podle A) a v SQL Editoru spustit
+```sql
+select vault.update_secret((select id from vault.secrets where name = 'github_token'), 'NOVÝ_KLÍČ');
+```
+Když klíč vyprší nebo chybí, nic se nerozbije — data se jen zpracují až hodinovým během.
+
 ---
 
 *Tento soubor si klidně upravujte a doplňujte — je jen pro vaši (a moji budoucí)
