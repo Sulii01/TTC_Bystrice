@@ -343,9 +343,9 @@ Stačí jednou týdně nahrát oddíl „Každý týden“ (4 rozpisy + 4 tabulk
 soupisky a stránky hráčů podle potřeby. Přehled toho, co je potřeba, je přímo na stránce
 Data ze STIS (`data/stis-potreba.json`).
 
-Na stránkách týmů je navíc sekce **Živě ze STIS** — stránky STIS vložené přímo do webu,
-takže tam jsou rozpis a tabulka vždy aktuální i bez nahrávání. Na hlavní stránce se zápasy,
-které už proběhly, v „Nejbližších zápasech“ samy označí jako proběhlé.
+Vložit stránky STIS přímo do webu (iframe) nejde — STIS to nedovoluje (okno zůstane prázdné,
+vyzkoušeno 12/2026). Na hlavní stránce se zápasy, které už proběhly, v „Nejbližších zápasech“
+samy označí jako proběhlé.
 
 ---
 
