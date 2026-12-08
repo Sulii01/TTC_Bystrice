@@ -39,21 +39,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Živě ze STIS (stránky týmů): přepínání mezi rozpisem a tabulkou ve vloženém okně
-  document.querySelectorAll('.zive__tabs').forEach(function (tabs) {
-    var sekce = tabs.closest('section');
-    var okno = sekce.querySelector('iframe');
-    var odkaz = sekce.querySelector('[data-zive-odkaz]');
-    tabs.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-zive]');
-      if (!b) return;
-      tabs.querySelectorAll('[data-zive]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
-      okno.src = b.getAttribute('data-zive');
-      okno.title = 'Živě ze STIS: ' + b.textContent;
-      if (odkaz) odkaz.href = b.getAttribute('data-zive');
-    });
-  });
-
   // Nejbližší zápasy (hlavní stránka): zápas, který už proběhl, nenechat vypadat jako budoucí.
   // Data ze STIS se nahrávají ručně, takže mezi nahráním může zápas proběhnout.
   document.querySelectorAll('#zapas .match-card').forEach(function (karta) {
@@ -67,7 +52,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var info = document.createElement('p');
     info.className = 'match-card__probehl';
     info.innerHTML = 'Tento zápas už proběhl (' + m[1] + '. ' + m[2] + '.). Aktuální rozpis najdete' +
-      (tym ? ' na <a href="' + tym + '#zive">stránce týmu</a>.' : ' na stránce týmu.');
+      (tym ? ' na <a href="' + tym + '#rozpis">stránce týmu</a>.' : ' na stránce týmu.');
     karta.querySelectorAll('.match-card__teams, .match-card__meta').forEach(function (el) { el.hidden = true; });
     karta.insertBefore(info, odkaz || null);
   });
