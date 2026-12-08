@@ -84,6 +84,7 @@ def klic_stranky(path):
         (r"^/soupisky/.*/soutez-(\d+)", "soupiska/{0}"),
         (r"^/hrac-(\d+)", "hrac/{0}"),
         (r"^/zapis/.*/utkani-(\d+)", "zapis/{0}"),
+        (r"^/oddil-(\d+)", "oddil/{0}"),
     ]
     for rx, fmt in rules:
         m = re.search(rx, path)
@@ -513,6 +514,29 @@ def aktualizuj_hrace(opener, hraci):
             save(path, text)
             zmeneno += 1
     print(f"  -> aktualizováno hráčů: {zmeneno}")
+    uloz_seznam_hracu()
+
+
+def uloz_seznam_hracu():
+    """data/hraci/index.json — přehled všech hráčů pro stránku hraci.html."""
+    out_dir = os.path.join(ROOT, "data", "hraci")
+    seznam = []
+    for f in sorted(os.listdir(out_dir)):
+        if not f.endswith(".json") or f == "index.json":
+            continue
+        try:
+            d = json.loads(load(os.path.join(out_dir, f)))
+        except ValueError:
+            continue
+        akt = (d.get("sezony") or [{}])[0]
+        seznam.append({"id": d["id"], "jmeno": d.get("jmeno"), "tymy": d.get("tymy", []),
+                       "str": (d.get("str") or {}).get("str"), "rok_narozeni": d.get("rok_narozeni"),
+                       "dvouhry": akt.get("dvouhry")})
+    seznam.sort(key=lambda h: (-(h["str"] or 0), h["jmeno"] or ""))
+    text = json.dumps(seznam, ensure_ascii=False, separators=(",", ":"))
+    path = os.path.join(out_dir, "index.json")
+    if (load(path) if os.path.exists(path) else None) != text:
+        save(path, text)
 
 
 def aktualizuj_zapisy(opener, zapisy):
@@ -569,6 +593,8 @@ def uloz_potrebne_stranky(hraci, zapisy):
             {"klic": f"soupiska/{so}", "skupina": "obcas", "popis": f"Tým {l} — soupiska",
              "url": f"{BASE}/soupisky/svaz-{sv}/rocnik-{r}/soutez-{so}"},
         ]
+    polozky.append({"klic": f"oddil/{NAS_ODDIL}", "skupina": "obcas", "popis": "Oddíl — seznam všech hráčů klubu",
+                    "url": f"{BASE}/oddil-{NAS_ODDIL}/svaz-{SVAZ}/rocnik-{ROCNIK}"})
     zap_dir = os.path.join(ROOT, "data", "zapisy")
     for zid, info in sorted(zapisy.items(), key=lambda x: x[0], reverse=True):
         ma_data = os.path.exists(os.path.join(zap_dir, f"{zid}.json"))
@@ -675,12 +701,21 @@ def main():
     hraci_dir = os.path.join(ROOT, "data", "hraci")
     if os.path.isdir(hraci_dir):
         for f in os.listdir(hraci_dir):
-            if f.endswith(".json") and f[:-5] not in hraci:
+            if f.endswith(".json") and f != "index.json" and f[:-5] not in hraci:
                 try:
                     d = json.loads(load(os.path.join(hraci_dir, f)))
                     hraci[d["id"]] = {"stis_cesta": d["stis_url"].replace(BASE, ""), "tymy": d.get("tymy", [])}
                 except (ValueError, KeyError):
                     pass
+
+    # všichni hráči oddílu (i ti, kteří letos nejsou na soupisce žádného našeho družstva)
+    oddil_html = fetch(opener, f"/oddil-{NAS_ODDIL}/svaz-{SVAZ}/rocnik-{ROCNIK}")
+    if oddil_html:
+        pred = len(hraci)
+        for cesta, pid, jmeno in re.findall(r'<a[^>]*href="(/hrac-(\d+)/[^"]*)"[^>]*>(.*?)</a>', oddil_html, re.S):
+            if pid not in hraci and _cell_text(jmeno):
+                hraci[pid] = {"stis_cesta": cesta, "tymy": []}
+        print(f"\nOddíl: {len(hraci) - pred} hráčů navíc (letos mimo soupisky našich družstev)")
 
     # detaily hráčů (stránka hrac.html čte data/hraci/ID.json)
     aktualizuj_hrace(opener, hraci)
