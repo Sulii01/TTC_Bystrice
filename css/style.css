@@ -887,3 +887,5 @@ table.tabulka tr.tabulka--nas td{ color: var(--yellow); font-weight: 600; }
 
 /* nejbližší zápas, který už proběhl (skryje js/main.js) */
 .match-card__probehl{ color: var(--grey); font-size: .9rem; margin: 6px 0 14px; }
+.stis-hotovo{ color: var(--yellow); font-weight: 600; margin: 0 0 8px; }
+.stis-prepinac{ margin-top: 26px; text-align: center; }
