@@ -4,7 +4,8 @@ name: Aktualizace dat ze STIS
 # (administrace → Data ze STIS); STIS od 11/2026 nedovoluje automatické stahování.
 #
 # Kdy se skript spouští:
-#  1) každou hodinu — zpracuje, co mezitím někdo nahrál (když se nic nezměnilo, nic neuloží)
+#  1) hned po nahrání stránky — spustí ho databáze Supabase (migrace-04, zapisky.md sekce 13)
+#  1b) každou hodinu jako záloha (GitHub naplánované běhy často vynechává)
 #  2) v pondělí ráno navíc kontrola: když tabulky/rozpisy nikdo nenahrál déle než 10 dní,
 #     běh skončí chybou a GitHub pošle upozornění e-mailem
 #  3) kdykoliv ručně tlačítkem "Run workflow" na GitHubu (záložka Actions)
@@ -17,6 +18,12 @@ on:
 # Aby mohl workflow commitnout a pushnout změny zpět do repozitáře
 permissions:
   contents: write
+
+# Nikdy dva běhy najednou (jinak by se popraly o push). Když se nahraje víc stránek rychle
+# po sobě, počká nejvýš jeden další běh a ten zpracuje všechno, co mezitím přibylo.
+concurrency:
+  group: aktualizace-dat
+  cancel-in-progress: false
 
 jobs:
   aktualizovat:

@@ -8,7 +8,7 @@
 Klubový web TTC Bystřice (Bystřice nad Olší, OSST Frýdek-Místek, ID oddílu na STIS `420802047`),
 4 družstva mužů A–D. Statický web na **GitHub Pages** (větev `main`), data o soutěžích ze systému
 **STIS ČAST** (stis.ping-pong.cz), aktuality/galerie/uživatelé v **Supabase**.
-Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–12).
+Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–13).
 
 ---
 
@@ -20,7 +20,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–12).
   (aby se do historie `main` nedostaly dočasné/průzkumné commity). Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=14`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=16`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -58,7 +58,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–12).
 | `data/hraci/ID.json`, `index.json` | data hráčů (generuje skript) |
 | `data/zapisy/ID.json`, `index.json` | zápisy o utkání (generuje skript) |
 | `data/stis-potreba.json` | seznam stránek STIS k nahrání (generuje skript) |
-| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS) |
+| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování) |
 | `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy (SVG/PNG/EPS) v `tisk/qr/` |
 | `images/` | `Logo.png` (průhledné), `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů, ručně) |
 | `.github/workflows/` | `aktualizovat-data.yml` (každou hodinu), `supabase-probuzeni.yml` (každé 3 dny) |
@@ -78,7 +78,9 @@ TABULKA:A–D, STAV). Ručně se mezi nimi neupravuje.
    zkomprimuje (gzip+base64), otevře okno `stis-import.html` a pošle ji `postMessage`
    (kontrola původu `https://stis.ping-pong.cz`). Okno ji uloží do Supabase `stis_stranky`
    (klíč např. `tabulka/6722`, `los/6722/66623`, `soupiska/6722`, `hrac/43941`, `zapis/672666`, `oddil/420802047`).
-4. GitHub Actions `aktualizovat-data.yml` běží **každou hodinu**: `aktualizovat_data.py` načte nahrané
+4. Uložení do `stis_stranky` spustí v databázi spouštěč (migrace 04, `pg_net` + klíč GitHubu v Supabase Vault
+   `github_token`, jen „Actions: write“), který přes GitHub API hned spustí `aktualizovat-data.yml`
+   (na webu za 2–3 min). Navíc běží **každou hodinu** jako záloha (GitHub plánované běhy často vynechává): `aktualizovat_data.py` načte nahrané
    stránky (`fetch()` čte z Supabase místo STIS), zpracuje je stejně jako dřív a commitne změny.
 5. **Každé pondělí** (`41 6 * * 1`, `TTC_KONTROLA_STARI=1`) kontrola: tabulky/rozpisy starší než 10 dní
    → běh skončí chybou → GitHub pošle e-mail.
@@ -139,6 +141,8 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
    tlačítkem „Poslat na web TTC“ + hodinové zpracování + týdenní kontrola stáří;
    pokus o vložení STIS (iframe) nefunguje → odstraněn.
 10. **Hráči klubu** (`hraci.html`) + nahrávání stránky oddílu (všech 31 hráčů, ne jen 24 ze soupisek).
+
+11. **Filtr na stránce Data ze STIS** (druh stránky, tým) a **okamžité zpracování** po nahrání (spouštěč v Supabase).
 
 ## Otevřené věci
 
