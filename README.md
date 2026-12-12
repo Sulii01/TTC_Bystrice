@@ -20,7 +20,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–13).
   (aby se do historie `main` nedostaly dočasné/průzkumné commity). Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=16`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=17`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -84,6 +84,10 @@ TABULKA:A–D, STAV). Ručně se mezi nimi neupravuje.
    stránky (`fetch()` čte z Supabase místo STIS), zpracuje je stejně jako dřív a commitne změny.
 5. **Každé pondělí** (`41 6 * * 1`, `TTC_KONTROLA_STARI=1`) kontrola: tabulky/rozpisy starší než 10 dní
    → běh skončí chybou → GitHub pošle e-mail.
+5b. **„Poslat všechno“:** po odeslání jedné stránky nabídne okno tlačítko „Poslat i všechny ostatní potřebné
+   stránky“ — okno požádá kartu STIS (`postMessage` `ttc-stahni`, jen cesty na STIS), ta postupně načte stránky
+   ze seznamu k nahrání (1 stránka / 3 s, max. 60, jen na kliknutí) a pošle je zpět k uložení. Bookmarklet `verze: 2`
+   — po změně jeho kódu musí uživatel tlačítko znovu přetáhnout do záložek.
 6. Přehled v `stis-import.html` ukazuje jen stránky k nahrání (nenahrané nebo starší než 4 dny);
    „na webu“ = zápis je na webu z doby před blokací (netřeba nahrávat).
 
@@ -143,6 +147,7 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
 10. **Hráči klubu** (`hraci.html`) + nahrávání stránky oddílu (všech 31 hráčů, ne jen 24 ze soupisek).
 
 11. **Filtr na stránce Data ze STIS** (druh stránky, tým) a **okamžité zpracování** po nahrání (spouštěč v Supabase).
+12. **„Poslat všechno“ jedním kliknutím** (bookmarklet v2, postupné nahrání všech potřebných stránek).
 
 ## Otevřené věci
 

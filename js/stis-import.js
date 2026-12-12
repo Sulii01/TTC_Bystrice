@@ -4,7 +4,9 @@
 // otevře ve svém prohlížeči a klikne na záložku „Poslat na web TTC“ (bookmarklet níže).
 // Ta načte zdrojový kód právě otevřené stránky, otevře tohle okno a pošle mu ho
 // (window.postMessage). Okno ho uloží do Supabase (tabulka stis_stranky) a automatická
-// aktualizace webu (GitHub Actions, každou hodinu) si ho zpracuje.
+// aktualizace webu (GitHub Actions, hned po nahrání) si ho zpracuje.
+// Tlačítkem „Poslat i všechny ostatní potřebné stránky“ pak okno požádá kartu STIS, ať
+// postupně (jedna stránka za 3 s) načte i ostatní stránky ze seznamu a pošle je sem.
 (function () {
   var cfg = window.TTC_SUPABASE;
   var STIS = 'https://stis.ping-pong.cz';
@@ -73,27 +75,47 @@
     el.innerHTML = html;
   }
 
+  function ulozStranku(d) {
+    var k = klicStranky(d.cesta);
+    return sb.from('stis_stranky').upsert({
+      klic: k.klic, cesta: d.cesta, obsah: d.data, velikost: d.velikost, ulozeno: new Date().toISOString()
+    }, { onConflict: 'klic' }).select('klic').then(function (res) {
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length) throw new Error('permission denied');
+      return k;
+    });
+  }
+  function chybaUlozeni(err) {
+    var m = (err && err.message) || String(err);
+    return /row-level|permission/i.test(m) ? 'na to nemáte oprávnění.' : m;
+  }
+
   function ulozCekajici() {
     if (!cekajici || !ja) return;
     var d = cekajici; cekajici = null;
     var k = klicStranky(d.cesta);
     zobrazPrijato('<strong>' + esc(k.druh) + '</strong> — ukládám…');
-    sb.from('stis_stranky').upsert({
-      klic: k.klic, cesta: d.cesta, obsah: d.data, velikost: d.velikost, ulozeno: new Date().toISOString()
-    }, { onConflict: 'klic' }).select('klic').then(function (res) {
-      if (res.error) throw res.error;
-      if (!res.data || !res.data.length) throw new Error('permission denied');
+    ulozStranku(d).then(function () {
       zobrazPrijato('✓ Uloženo: <strong>' + esc(k.druh) + '</strong>. Na webu se projeví za 2–3 minuty.' +
-        '<br><span class="admin__muted">Okno můžete zavřít, nebo nechat otevřené pro další stránky.</span>', true);
+        '<br><span class="admin__muted">Okno můžete zavřít, nebo nechat otevřené pro další stránky.</span>' +
+        (umiHromadne ? '<div id="hromadne"></div>' : '<p class="admin__muted">Tip: přetáhněte si do záložek novou verzi tlačítka ' +
+          '„⇪ Poslat na web TTC“ (níže v návodu) — umí poslat všechny potřebné stránky najednou.</p>'), true);
       nactiSeznam();
     }).catch(function (err) {
-      var m = (err && err.message) || String(err);
-      zobrazPrijato('Stránku se nepodařilo uložit: ' + esc(/row-level|permission/i.test(m) ? 'na to nemáte oprávnění.' : m), false);
+      zobrazPrijato('Stránku se nepodařilo uložit: ' + esc(chybaUlozeni(err)), false);
     });
   }
 
+  // okno STIS, které nás otevřelo (nová verze záložky umí na požádání poslat i další stránky)
+  var stisOkno = null, umiHromadne = false, cekaNa = null;
+
   window.addEventListener('message', function (e) {
     if (e.origin !== STIS || !e.data || typeof e.data !== 'object') return;
+    // odpověď na požadavek hromadného nahrávání
+    if (cekaNa && e.data.id === cekaNa.id) { var c = cekaNa; cekaNa = null; return c.hotovo(e.data); }
+    if (e.data.id) return;
+    stisOkno = e.source;
+    umiHromadne = e.data.verze >= 2;
     if (e.data.typ === 'ttc-stis-chyba') {
       return zobrazPrijato('Stránku STIS se nepodařilo načíst: ' + esc(e.data.zprava) + '. Obnovte stránku STIS a zkuste to znovu.', false);
     }
@@ -197,15 +219,16 @@
     return data.tymyHracu[p.klic] || [];
   }
 
+  // Ukázat jen to, co je potřeba nahrát: nikdy nenahrané a nahrané před AKTUALNI_DNI a více dny.
+  // Zápisy, které jsou na webu z dřívějška (odehraný zápis se nemění), se neukazují.
+  function potreba_nahrat(p) {
+    var dni = stari(data.kdy[p.klic]);
+    if (dni === null) return !p.hotovo;
+    return dni >= AKTUALNI_DNI;
+  }
+
   function vykresli() {
     var kdy = data.kdy;
-    // Ukázat jen to, co je potřeba nahrát: nikdy nenahrané a nahrané před AKTUALNI_DNI a více dny.
-    // Zápisy, které jsou na webu z dřívějška (odehraný zápis se nemění), se neukazují.
-    function potreba_nahrat(p) {
-      var dni = stari(kdy[p.klic]);
-      if (dni === null) return !p.hotovo;
-      return dni >= AKTUALNI_DNI;
-    }
     function podleTymu(p) { return !filtrTym || tymyPolozky(p).indexOf(filtrTym) >= 0; }
     var viditelne = data.potreba.filter(function (p) { return podleTymu(p) && (zobrazitVse || potreba_nahrat(p)); });
     var skryto = data.potreba.filter(function (p) { return podleTymu(p) && !potreba_nahrat(p); }).length;
@@ -243,6 +266,7 @@
             '<a class="btn btn--sm btn--ghost" href="' + esc(p.url) + '" target="_blank" rel="noopener" data-klic="' + esc(p.klic) + '">Otevřít na STIS ↗</a></div>';
         }).join('') + '</div>' : '<p class="stis-hotovo">✓ Vše aktuální — není potřeba nic nahrávat.</p>');
     }).join('');
+    vykresliHromadne();
     $('seznam').innerHTML = html || (data.potreba.length
       ? '<p class="stis-hotovo">✓ Pro tento výběr není nic k nahrání.</p>'
       : '<p class="admin__muted">Seznam stránek se objeví po první automatické aktualizaci webu.</p>');
@@ -274,6 +298,87 @@
     if (!document.hidden && data && !$('panel').hidden) nactiSeznam();
   });
 
+  // ---------- „Poslat všechno“: okno STIS postupně načte všechny potřebné stránky ----------
+  // Šetrně jako člověk: jedna stránka, pak PAUZA_S sekund pauza. Spouští se jen kliknutím
+  // a jen pro stránky ze seznamu „potřeba nahrát“ (nejvýš MAX_STRANEK najednou).
+  var PAUZA_S = 3, MAX_STRANEK = 60, CEKAT_S = 40;
+  var hromadneBezi = false, hromadneStop = false, hromadneVysledek = '';
+  var PORADI = { povinne: 0, zapisy: 1, obcas: 2, hraci: 3 };
+
+  function seznamKNahrani() {
+    if (!data) return [];
+    return data.potreba.filter(potreba_nahrat).filter(function (p) {
+      try { return klicStranky(new URL(p.url).pathname); } catch (e) { return false; }
+    }).sort(function (a, b) { return PORADI[a.skupina] - PORADI[b.skupina]; }).slice(0, MAX_STRANEK);
+  }
+
+  function vykresliHromadne() {
+    var el = $('hromadne');
+    if (!el || hromadneBezi) return;
+    var n = seznamKNahrani().length;
+    el.innerHTML = '<div class="stis-hromadne">' + (hromadneVysledek ? '<p>' + hromadneVysledek + '</p>' : '') +
+      (n ? '<button type="button" class="btn btn--sm" id="hromadne-start">⇪ Poslat i všechny ostatní potřebné stránky (' + n + ')</button>' +
+        '<p class="admin__muted">Stránku STIS v druhé kartě nechte otevřenou. Stránky se načítají postupně, jedna za ' + PAUZA_S +
+        ' s (asi ' + Math.max(1, Math.round(n * (PAUZA_S + 1) / 60)) + ' min).</p>'
+        : (hromadneVysledek ? '' : '<p class="stis-hotovo">✓ Všechny stránky jsou aktuální.</p>')) + '</div>';
+    var b = $('hromadne-start');
+    if (b) b.addEventListener('click', spustitHromadne);
+  }
+
+  function pozadatStis(cesta) {
+    return new Promise(function (hotovo, chyba) {
+      var id = 'r' + Date.now() + Math.random().toString(36).slice(2, 7);
+      var t = setTimeout(function () {
+        cekaNa = null;
+        chyba(new Error('Stránka STIS neodpovídá — nechte ji otevřenou a nepřecházejte na ní jinam.'));
+      }, CEKAT_S * 1000);
+      cekaNa = { id: id, hotovo: function (d) { clearTimeout(t); hotovo(d); } };
+      try { stisOkno.postMessage({ typ: 'ttc-stahni', id: id, cesta: cesta }, STIS); }
+      catch (e) { clearTimeout(t); cekaNa = null; chyba(new Error('Okno STIS je zavřené.')); }
+    });
+  }
+
+  function spustitHromadne() {
+    var fronta = seznamKNahrani();
+    if (!fronta.length || !stisOkno) return;
+    hromadneBezi = true; hromadneStop = false;
+    var ok = 0, chyby = [], i = 0;
+    var el = $('hromadne');
+    function stav(text) {
+      el.innerHTML = '<div class="stis-hromadne"><div class="stis-prubeh"><span style="width:' +
+        Math.round(i / fronta.length * 100) + '%"></span></div><p>' + text + '</p>' +
+        '<button type="button" class="btn btn--sm btn--ghost" id="hromadne-stop">Zastavit</button></div>';
+      $('hromadne-stop').addEventListener('click', function () { hromadneStop = true; });
+    }
+    function konec(zprava) {
+      hromadneBezi = false;
+      hromadneVysledek = zprava;
+      nactiSeznam();
+    }
+    function dalsi() {
+      if (hromadneStop) return konec('Zastaveno. Nahráno ' + ok + ' z ' + fronta.length + ' stránek.');
+      if (i >= fronta.length) {
+        return konec('✓ Hotovo: nahráno ' + ok + ' z ' + fronta.length + ' stránek. Na webu se projeví za pár minut.' +
+          (chyby.length ? '<br><span class="admin__msg">Nepovedlo se: ' + chyby.map(esc).join(', ') + '</span>' : ''));
+      }
+      var p = fronta[i], cesta = new URL(p.url).pathname;
+      stav('Nahrávám ' + (i + 1) + ' z ' + fronta.length + ': <strong>' + esc(p.popis) + '</strong>');
+      aktivita();
+      pozadatStis(cesta).then(function (d) {
+        if (d.typ !== 'ttc-stis' || typeof d.data !== 'string') throw new Error(d.zprava || 'chyba načtení');
+        if (!(d.velikost > 2000)) throw new Error('STIS vrátil prázdnou stránku');
+        return ulozStranku({ cesta: cesta, data: d.data, velikost: d.velikost });
+      }).then(function () { ok++; }, function (err) {
+        chyby.push(p.popis + ' (' + chybaUlozeni(err) + ')');
+        if (/neodpovídá|zavřené|oprávnění/.test(String(err && err.message) + chybaUlozeni(err))) hromadneStop = true;
+      }).then(function () {
+        i++;
+        setTimeout(dalsi, i < fronta.length && !hromadneStop ? PAUZA_S * 1000 : 0);
+      });
+    }
+    dalsi();
+  }
+
   // návod jde sbalit; po prvním sbalení zůstane sbalený i příště
   try { if (localStorage.getItem('stis-navod-zavreno') === '1') $('navod').open = false; } catch (e) { /* nevadí */ }
   $('navod').addEventListener('toggle', function () {
@@ -295,13 +400,31 @@
         return new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (z) {
           var u = new Uint8Array(z), s = '';
           for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
-          return { typ: 'ttc-stis', cesta: location.pathname, data: btoa(s), velikost: b.byteLength };
+          return { typ: 'ttc-stis', cesta: location.pathname, data: btoa(s), velikost: b.byteLength, verze: 2 };
         });
       });
-      window.addEventListener('message', function (e) {
-        if (e.origin !== O || e.data !== 'ttc-stis-pripraveno') return;
-        data.then(function (d) { w.postMessage(d, O); }, function (err) { w.postMessage({ typ: 'ttc-stis-chyba', zprava: String(err) }, O); });
-      });
+      var nacti = function (cesta) {
+        return fetch(cesta, { credentials: 'include' }).then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+          return new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (z) {
+            var u = new Uint8Array(z), s = '';
+            for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+            return { typ: 'ttc-stis', cesta: cesta, data: btoa(s), velikost: b.byteLength };
+          });
+        });
+      };
+      if (window.__ttcStis) window.removeEventListener('message', window.__ttcStis);
+      window.__ttcStis = function (e) {
+        if (e.origin !== O) return;
+        if (e.data === 'ttc-stis-pripraveno') {
+          data.then(function (d) { e.source.postMessage(d, O); }, function (err) { e.source.postMessage({ typ: 'ttc-stis-chyba', zprava: String(err), verze: 2 }, O); });
+          return;
+        }
+        var q = e.data;
+        if (!q || q.typ !== 'ttc-stahni' || typeof q.cesta !== 'string' || !/^\/[A-Za-z0-9_\/.-]+$/.test(q.cesta) || /\.\./.test(q.cesta)) return;
+        nacti(q.cesta).then(function (d) { d.id = q.id; e.source.postMessage(d, O); },
+          function (err) { e.source.postMessage({ typ: 'ttc-stis-chyba', zprava: String(err), id: q.id }, O); });
+      };
+      window.addEventListener('message', window.__ttcStis);
     };
     var src = '(' + kod.toString() + ')()';
     src = src.replace('__CIL__', cil).replace('__ORIGIN__', location.origin).replace(/\n\s*/g, ' ');
