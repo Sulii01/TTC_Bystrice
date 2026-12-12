@@ -347,6 +347,13 @@ Vložit stránky STIS přímo do webu (iframe) nejde — STIS to nedovoluje (okn
 vyzkoušeno 12/2026). Na hlavní stránce se zápasy, které už proběhly, v „Nejbližších zápasech“
 samy označí jako proběhlé.
 
+### „Poslat všechno“ (od 12/2026)
+Po kliknutí na záložku „⇪ Poslat na web TTC“ se v okně objeví tlačítko **„Poslat i všechny ostatní
+potřebné stránky (N)“**. Okno pak postupně (jedna stránka za 3 s, jako když člověk kliká) nechá
+kartu STIS načíst všechny stránky ze seznamu k nahrání a uloží je. Kartu STIS nechte otevřenou;
+jde to kdykoliv zastavit. Funguje jen s novou verzí tlačítka — starou záložku smažte a tlačítko
+z návodu na stránce Data ze STIS přetáhněte do záložek znovu.
+
 ## 13. Okamžité zpracování po nahrání ze STIS
 
 Po kliknutí na „Poslat na web TTC“ databáze Supabase sama řekne GitHubu, ať nahranou

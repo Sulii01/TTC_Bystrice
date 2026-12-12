@@ -899,6 +899,10 @@ table.tabulka tr.tabulka--nas td{ color: var(--yellow); font-weight: 600; }
 .stis-filtr{ position: sticky; top: 0; z-index: 5; display: grid; gap: 10px; margin: 0 -8px 8px; padding: 12px 8px;
   background: rgba(0,0,0,.92); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(255,255,255,.1); }
 .stis-filtr .admin__check{ margin: 0 0 0 auto; font-size: .85rem; }
+.stis-hromadne{ margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.12); }
+.stis-hromadne p{ margin: 8px 0; }
+.stis-prubeh{ height: 8px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+.stis-prubeh span{ display: block; height: 100%; background: var(--yellow); transition: width .3s; }
 .stis-pocet{ opacity: .7; margin-left: 2px; }
 .album-nav__rok.is-active .stis-pocet{ opacity: 1; }
 .stis-polozka.is-otevreno{ opacity: .55; }
