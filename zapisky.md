@@ -441,6 +441,10 @@ e-mailového serveru pošle jen pár za hodinu).
 vybrané dny) až do zvoleného data, místo, poznámka. Klepnutím na trénink: upravit, zrušit, smazat jeden,
 nebo smazat zbytek série (pauza). Potřebuje migraci 08.
 
+**Informace** (Správa webu → Informace, smí správce a admin): texty sekce „Přijďte si zahrát“ na hlavní
+stránce — karta Herna (nadpis, řádky název/hodnota, adresa pro mapu) a karta náboru (nadpis, text, kontakt,
+telefon, e-mail). Potřebuje migraci 10.
+
 **Jednorázově:** v Supabase spustit `supabase/migrace-06-role-a-fotky.sql` (SQL Editor → Run).
 Bez ní nejde uložit aktualitu s více fotkami.
 

@@ -6,7 +6,7 @@
 <title>TTC Bystřice</title>
 <meta name="description" content="Oficiální stránky oddílu stolního tenisu TTC Bystřice — aktuality, výsledky, tabulky soutěží a soupisky družstev A, B, C, D.">
 <link rel="icon" type="image/png" href="images/Logo.png">
-<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
 
@@ -336,9 +336,11 @@
     <div class="section__head">
       <h2>Přijďte si zahrát</h2>
     </div>
-    <div class="grid grid--2">
+    <!-- obsah karet jde upravit ve Správě webu → Informace (tabulka obsah_webu, klíč „prijdte“);
+         texty níže se ukážou, dokud tam nic uložené není -->
+    <div class="grid grid--2" data-obsah="prijdte">
 
-      <div class="card info-card">
+      <div class="card info-card" id="info-herna">
         <h3>Herna</h3>
         <ul class="info-list">
           <li><span>Kde</span><strong>ZŠ Bystřice, Bystřice nad Olší</strong></li>
@@ -353,7 +355,7 @@
         -->
       </div>
 
-      <div class="card info-card">
+      <div class="card info-card" id="info-nabor">
         <h3>Staňte se součástí TTC Bystřice!</h3>
         <p>Máte zkušenosti se stolním tenisem, sportovní ambice a chuť být součástí našeho týmu? Rádi mezi námi
         přivítáme hráče a hráčky, kteří nám pomohou posílit naše družstva a společně posouvat klub dál.</p>
@@ -419,8 +421,8 @@
   </div>
 </footer>
 
-<script src="js/main.js?v=36"></script>
-<script src="js/supabase-config.js?v=36"></script>
-<script src="js/obsah.js?v=36"></script>
+<script src="js/main.js?v=37"></script>
+<script src="js/supabase-config.js?v=37"></script>
+<script src="js/obsah.js?v=37"></script>
 </body>
 </html>

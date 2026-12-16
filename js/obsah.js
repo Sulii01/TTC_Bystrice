@@ -132,6 +132,30 @@
       .catch(function () { chyba(el, 'Fotky'); });
   }
 
+  // „Přijďte si zahrát“: karty Herna a nábor podle Správy webu → Informace (jinak zůstane text z HTML)
+  function telOdkaz(t) { return 'tel:' + String(t).replace(/[^+0-9]/g, ''); }
+  function nactiPrijdte(el) {
+    api('obsah_webu?select=hodnota&klic=eq.prijdte').then(function (rows) {
+      var o = rows[0] && rows[0].hodnota; if (!o) return;
+      var h = o.herna || {}, n = o.nabor || {};
+      var herna = el.querySelector('#info-herna'), nabor = el.querySelector('#info-nabor');
+      if (herna && (h.radky || []).length) {
+        herna.innerHTML = '<h3>' + esc(h.nadpis || 'Herna') + '</h3><ul class="info-list">' + h.radky.map(function (r) {
+          return '<li><span>' + esc(r.nazev) + '</span><strong>' + esc(r.hodnota) + '</strong></li>';
+        }).join('') + '</ul>' + (h.mapa ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.mapa) +
+          '" target="_blank" rel="noopener" class="btn btn--sm btn--ghost">Zobrazit na mapě ↗</a>' : '');
+      }
+      if (nabor && (n.nadpis || n.text)) {
+        nabor.innerHTML = '<h3>' + esc(n.nadpis || '') + '</h3>' + textNaHtml(n.text || '') +
+          (n.jmeno ? '<p class="info-card__who"><strong>' + esc(n.jmeno) + '</strong>' + (n.funkce ? '<br>' + esc(n.funkce) : '') + '</p>' : '') +
+          '<div class="info-card__actions">' +
+          (n.telefon ? '<a href="' + telOdkaz(n.telefon) + '" class="btn btn--sm">Zavolat ' + esc(n.telefon) + ' ☎</a>' : '') +
+          (n.email ? '<a href="mailto:' + esc(n.email) + '" class="btn btn--sm btn--ghost">Napsat e-mail ✉</a>' : '') + '</div>';
+      }
+    }).catch(function () { /* tabulka zatím není (migrace 10) — zůstane text z HTML */ });
+  }
+
+  document.querySelectorAll('[data-obsah="prijdte"]').forEach(nactiPrijdte);
   document.querySelectorAll('[data-obsah="aktuality"]').forEach(nactiAktuality);
   document.querySelectorAll('[data-obsah="galerie-alba"]').forEach(nactiAlba);
   document.querySelectorAll('[data-obsah="galerie"]').forEach(nactiGalerii);

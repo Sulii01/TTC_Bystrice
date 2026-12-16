@@ -89,6 +89,8 @@
       // záložky podle rolí
       document.querySelectorAll('[data-obsah]').forEach(function (b) { b.hidden = !obsahRole; });
       $('tab-btn-clenove').hidden = !ridi;
+      $('tab-btn-informace').hidden = !ridi;
+      if (ridi) nactiInformace();
       // Data ze STIS jen admin (správce: aktuality, galerie, členové; editor: aktuality, galerie)
       var admin = seznam.indexOf('admin') >= 0 || (!seznam.length && obsahRole === 'admin');
       $('tab-btn-stis').hidden = !admin;
@@ -147,6 +149,61 @@
     btn.addEventListener('click', function () {
       prepniZalozku(btn.getAttribute('data-tab'));
     });
+  });
+
+  // ---------- Informace: sekce „Přijďte si zahrát“ (tabulka obsah_webu, klíč „prijdte“) ----------
+  // výchozí obsah = to, co je napsané přímo v index.html
+  var INFO_VYCHOZI = {
+    herna: { nadpis: 'Herna', mapa: '', radky: [
+      { nazev: 'Kde', hodnota: 'ZŠ Bystřice, Bystřice nad Olší' },
+      { nazev: 'Stoly', hodnota: 'Donic, Waldner' },
+      { nazev: 'Míčky', hodnota: 'Joola, plastové, bílé' }] },
+    nabor: { nadpis: 'Staňte se součástí TTC Bystřice!',
+      text: 'Máte zkušenosti se stolním tenisem, sportovní ambice a chuť být součástí našeho týmu? Rádi mezi námi přivítáme hráče a hráčky, kteří nám pomohou posílit naše družstva a společně posouvat klub dál.\n\n' +
+        'Zároveň hledáme mladé sportovní talenty, kterým chceme vytvořit podmínky pro jejich rozvoj a budoucí sportovní růst.\n\n' +
+        'Máte chuť růst společně s námi? Neváhejte mě kontaktovat. Těším se na setkání s vámi.',
+      jmeno: 'Tomáš Bruk', funkce: 'předseda klubu TTC Bystřice', telefon: '+420 776 772 200', email: 'ttc.bystrice@seznam.cz' }
+  };
+  function radekInfo(r) {
+    return '<div class="sprava-info__radek"><input type="text" data-info="nazev" maxlength="30" placeholder="např. Tréninky" value="' + esc(r.nazev || '') + '">' +
+      '<input type="text" data-info="hodnota" maxlength="120" placeholder="např. St 18:00–20:00" value="' + esc(r.hodnota || '') + '">' +
+      '<button type="button" class="btn btn--sm btn--danger" data-info-pryc title="Odebrat řádek">✕</button></div>';
+  }
+  function vyplnInformace(o) {
+    var f = $('info-form'), h = o.herna || {}, n = o.nabor || {};
+    f.herna_nadpis.value = h.nadpis || ''; f.mapa.value = h.mapa || '';
+    $('info-radky').innerHTML = (h.radky || []).map(radekInfo).join('');
+    f.nabor_nadpis.value = n.nadpis || ''; f.nabor_text.value = n.text || '';
+    f.jmeno.value = n.jmeno || ''; f.funkce.value = n.funkce || ''; f.telefon.value = n.telefon || ''; f.email.value = n.email || '';
+  }
+  function nactiInformace() {
+    sb.from('obsah_webu').select('hodnota').eq('klic', 'prijdte').maybeSingle().then(function (res) {
+      if (res.error) { zprava('info-msg', /obsah_webu|schema cache/i.test(res.error.message) ? 'Úpravy textů ještě nejsou zapnuté — správce webu musí v Supabase spustit migraci 10.' : cesky(res.error)); vyplnInformace(INFO_VYCHOZI); return; }
+      vyplnInformace(res.data ? res.data.hodnota : INFO_VYCHOZI);
+    });
+  }
+  $('info-pridat').addEventListener('click', function () { $('info-radky').insertAdjacentHTML('beforeend', radekInfo({})); });
+  $('info-radky').addEventListener('click', function (e) { if (e.target.closest('[data-info-pryc]')) e.target.closest('.sprava-info__radek').remove(); });
+  $('info-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var radky = Array.prototype.map.call($('info-radky').querySelectorAll('.sprava-info__radek'), function (r) {
+      return { nazev: r.querySelector('[data-info=nazev]').value.trim(), hodnota: r.querySelector('[data-info=hodnota]').value.trim() };
+    }).filter(function (r) { return r.nazev || r.hodnota; });
+    var hodnota = {
+      herna: { nadpis: f.herna_nadpis.value.trim(), mapa: f.mapa.value.trim(), radky: radky },
+      nabor: { nadpis: f.nabor_nadpis.value.trim(), text: f.nabor_text.value.trim(), jmeno: f.jmeno.value.trim(),
+        funkce: f.funkce.value.trim(), telefon: f.telefon.value.trim(), email: f.email.value.trim() }
+    };
+    $('info-ulozit').disabled = true; zprava('info-msg', 'Ukládám…', true);
+    sb.from('obsah_webu').upsert({ klic: 'prijdte', hodnota: hodnota, zmeneno: new Date().toISOString() }, { onConflict: 'klic' }).select()
+      .then(function (res) {
+        if (res.error) throw res.error;
+        if (!res.data || !res.data.length) throw new Error('permission denied');
+        zprava('info-msg', 'Uloženo — na hlavní stránce už je nový text.', true);
+      }).catch(function (err) {
+        zprava('info-msg', /obsah_webu|schema cache/i.test(String(err && err.message)) ? 'Chybí migrace 10 v Supabase.' : cesky(err));
+      }).then(function () { $('info-ulozit').disabled = false; });
   });
 
   // ---------- aktuality ----------

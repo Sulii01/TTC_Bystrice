@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Správa webu — TTC Bystřice</title>
 <link rel="icon" type="image/png" href="images/Logo.png">
-<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body class="admin">
 
@@ -63,6 +63,7 @@
         <button type="button" class="admin__tab is-active" data-tab="tab-aktuality" data-obsah>Aktuality</button>
         <button type="button" class="admin__tab" data-tab="tab-galerie" data-obsah>Fotogalerie</button>
         <a class="admin__tab" href="stis-import.html" id="tab-btn-stis" hidden>Data ze STIS ↗</a>
+        <button type="button" class="admin__tab" data-tab="tab-informace" id="tab-btn-informace" hidden>Informace</button>
         <button type="button" class="admin__tab" data-tab="tab-clenove" id="tab-btn-clenove" hidden>Členové</button>
       </div>
 
@@ -119,6 +120,36 @@
         </div>
         <div id="foto-seznam"></div>
       </div>
+      <!-- INFORMACE (správce, admin): sekce „Přijďte si zahrát“ na hlavní stránce -->
+      <div id="tab-informace" class="admin__tabpanel" hidden>
+        <form id="info-form" class="card admin__form">
+          <h2>Přijďte si zahrát</h2>
+          <p class="admin__muted">Dvě karty v sekci „Přijďte si zahrát“ na hlavní stránce. Po uložení se změna na webu ukáže hned.</p>
+
+          <h3 class="sprava-info__h">Karta 1 — herna</h3>
+          <label>Nadpis<input type="text" name="herna_nadpis" maxlength="60" required></label>
+          <div id="info-radky" class="sprava-info__radky"></div>
+          <div class="admin__row"><button type="button" class="btn btn--sm btn--ghost" id="info-pridat">+ Přidat řádek</button></div>
+          <label>Adresa pro mapu (nepovinné — ukáže tlačítko „Zobrazit na mapě“)<input type="text" name="mapa" maxlength="120" placeholder="např. ZŠ Bystřice, Bystřice nad Olší"></label>
+
+          <h3 class="sprava-info__h">Karta 2 — nábor nových hráčů</h3>
+          <label>Nadpis<input type="text" name="nabor_nadpis" maxlength="80" required></label>
+          <label>Text<textarea name="nabor_text" rows="8" required></textarea>
+            <small class="admin__muted">Prázdný řádek = nový odstavec.</small></label>
+          <div class="admin__cols">
+            <label>Jméno kontaktu<input type="text" name="jmeno" maxlength="60"></label>
+            <label>Funkce<input type="text" name="funkce" maxlength="80"></label>
+          </div>
+          <div class="admin__cols">
+            <label>Telefon (tlačítko „Zavolat“)<input type="tel" name="telefon" maxlength="30"></label>
+            <label>E-mail (tlačítko „Napsat e-mail“)<input type="email" name="email" maxlength="80"></label>
+          </div>
+          <div class="admin__row"><button type="submit" class="btn btn--sm" id="info-ulozit">Uložit</button>
+            <a class="btn btn--sm btn--ghost" href="index.html#treninky" target="_blank" rel="noopener">Zobrazit na webu ↗</a></div>
+          <p class="admin__msg" id="info-msg" role="alert"></p>
+        </form>
+      </div>
+
       <!-- ČLENOVÉ (správce, admin) — vykresluje js/interni.js -->
       <div id="tab-clenove" class="admin__tabpanel" hidden>
         <div class="cl-wrap" id="clenove-app" style="max-width:none"><p class="cl-prazdne">Načítám…</p></div>
@@ -130,10 +161,10 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<script src="js/supabase-config.js?v=36"></script>
-<script src="js/interni-hlavicka.js?v=36"></script>
-<script src="js/interni.js?v=36"></script>
-<script src="js/sprava.js?v=36"></script>
+<script src="js/supabase-config.js?v=37"></script>
+<script src="js/interni-hlavicka.js?v=37"></script>
+<script src="js/interni.js?v=37"></script>
+<script src="js/sprava.js?v=37"></script>
 <div class="cl-toast" id="toast" role="status"></div>
 </body>
 </html>

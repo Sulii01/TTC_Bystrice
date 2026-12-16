@@ -600,7 +600,7 @@ table.rozpis .rozpis__ceka{ color: var(--grey-dark); }
 .admin__form{ display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; }
 .admin__form h2{ margin: 0; font-size: 1.3rem; color: var(--yellow); }
 .admin__form label{ display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--grey); }
-.admin__form input[type=text], .admin__form input[type=email], .admin__form input[type=password],
+.admin__form input[type=text], .admin__form input[type=email], .admin__form input[type=password], .admin__form input[type=tel],
 .admin__form textarea, .admin__photo input{
   background: var(--bg); color: var(--white); border: 1px solid var(--card-border); border-radius: 6px;
   padding: 10px 12px; font: inherit; font-size: .95rem; width: 100%;
@@ -1190,3 +1190,10 @@ i.cl-avatar{ font-style: normal; }
   padding: 20px; box-shadow: var(--shadow); }
 .cl-modal__okno .cl-nadpis{ font-size: 1.15rem; margin-bottom: 8px; }
 .cl-modal__okno b{ color: var(--white); }
+
+/* Správa webu → Informace */
+.sprava-info__h{ margin: 18px 0 8px; font-size: 1rem; color: var(--yellow); }
+.sprava-info__radky{ display: grid; gap: 8px; margin-bottom: 10px; }
+.sprava-info__radek{ display: grid; grid-template-columns: minmax(90px, 1fr) 2fr auto; gap: 8px; align-items: center; }
+.sprava-info__radek .btn{ padding: 8px 12px; }
+@media (max-width: 600px){ .sprava-info__radek{ grid-template-columns: 1fr auto; } .sprava-info__radek input[data-info=hodnota]{ grid-column: 1 / -1; grid-row: 2; } }
