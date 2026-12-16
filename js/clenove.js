@@ -751,6 +751,32 @@
     }
   });
 
+  // ---------- obnova na pozadí ----------
+  // Každých OBNOVA_S sekund (a po návratu na kartu) se data načtou znovu. Stránka se překreslí,
+  // jen když se něco změnilo, a nikdy, když člověk zrovna něco vyplňuje nebo má rozbalený seznam.
+  var OBNOVA_S = 30;
+  function otiskDat() {
+    return D ? JSON.stringify([D.clenove, D.kapitani, D.odpovedi, D.zmeny, D.sestavy, D.treninkyZmeny, D.nastaveni, D.ankety, D.hlasy, D.soupisky]) : '';
+  }
+  function rozdelanaPrace() {
+    var a = document.activeElement;
+    if (a && $app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    if ($app.querySelector('details[open]')) return true;
+    return Array.prototype.some.call($app.querySelectorAll('input[type=text], input[type=date], textarea'), function (x) { return x.value && x.value !== x.defaultValue; });
+  }
+  function obnovaNaPozadi() {
+    if (document.hidden || !user || obnovaHesla) return;
+    if (ja && !ja.schvaleno) return start();                 // čeká na schválení → samo se odemkne
+    if (!ja || !D || !D.ankety || rozdelanaPrace()) return;
+    var pred = otiskDat(), y = window.scrollY;
+    nactiData().then(function () {
+      var po = otiskDat();
+      if (po !== pred && !rozdelanaPrace()) { vykresli(); window.scrollTo(0, y); }
+    }).catch(function () { /* bez připojení to zkusíme příště */ });
+  }
+  setInterval(obnovaNaPozadi, OBNOVA_S * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) obnovaNaPozadi(); });
+
   // ---------- start ----------
   sb.auth.onAuthStateChange(function (ev, session) {
     if (ev === 'PASSWORD_RECOVERY') { obnovaHesla = true; user = session && session.user; obrazovkaNoveHeslo(); }
