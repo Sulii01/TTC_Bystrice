@@ -3,9 +3,25 @@ document.addEventListener('DOMContentLoaded', function () {
   var toggle = document.querySelector('.nav__toggle');
   var list = document.querySelector('.nav__list');
 
+  function zavritMenu() {
+    if (!list) return;
+    list.classList.remove('open');
+    list.querySelectorAll('.nav__dropdown.open').forEach(function (d) { d.classList.remove('open'); });
+  }
   if (toggle && list) {
-    toggle.addEventListener('click', function () {
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
       list.classList.toggle('open');
+    });
+    // po výběru položky (i odkazu na část stejné stránky, např. #aktuality) menu zavřít
+    list.addEventListener('click', function (e) {
+      var a = e.target.closest('a');
+      if (!a || a.parentElement.classList.contains('nav__dropdown') && window.innerWidth <= 1000) return;
+      zavritMenu();
+    });
+    // klepnutí mimo menu ho taky zavře
+    document.addEventListener('click', function (e) {
+      if (list.classList.contains('open') && !list.contains(e.target)) zavritMenu();
     });
   }
 
