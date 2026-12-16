@@ -21,7 +21,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
   (aby se do historie `main` nedostaly dočasné/průzkumné commity). Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=18`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=19`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -166,6 +166,8 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
   přeložení se nepočítají), zrušení tréninku = `treninky_zmeny`, rozvrh tréninků = `nastaveni.treninky`.
 - Upozornění zatím jen přes tlačítka „Sdílet / Připomenout ve WhatsAppu“ (žádné e-maily ani push).
 - Přihlášení členů v `localStorage` (klíč `ttc-clenove`) — zůstanou přihlášení; administrace má svoje.
+- Záměrně **není v hlavním menu** (návštěvníci by na ni klikali) — jen nenápadný odkaz v patičce vedle „Administrace“;
+  členové chodí přes odkaz / záložku / ikonu na ploše mobilu.
 
 ## Otevřené věci
 

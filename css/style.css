@@ -538,8 +538,8 @@ footer.site{
 }
 
 /* ---------- Responsive ---------- */
-/* menu se do jednoho řádku vejde až od 1180 px (9 položek vč. „Pro členy“) — pod tím hamburger */
-@media (max-width: 1180px){
+/* pod touto šířkou se menu nevejde do jednoho řádku → hamburger */
+@media (max-width: 1000px){
   .nav__toggle{ display: flex; }
   .nav__list{
     position: absolute;
