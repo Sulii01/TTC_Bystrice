@@ -40,7 +40,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
 - **Změny databáze** = nový soubor `supabase/migrace-NN-….sql` (idempotentní, jde spustit znovu) + doplnit
   ho na konec `supabase/schema.sql`. Uživatel ho spustí v Supabase (SQL Editor → New query → Run).
   Kód musí bez migrace aspoň srozumitelně hlásit „chybí migrace NN“, ne spadnout.
-  **Spuštěné migrace: 01–10; migrace 11 čeká na spuštění.**
+  **Spuštěné migrace: 01–11 (všechny).**
 
 ---
 
