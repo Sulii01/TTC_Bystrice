@@ -76,6 +76,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
 | `images/` | `Logo.png`, `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů ručně, `ID.jpg`) |
 | `.github/workflows/` | `aktualizovat-data.yml` (po nahrání + každou hodinu + pondělní kontrola), `supabase-probuzeni.yml` (každé 3 dny) |
 | `zapisky.md` | návod pro správce webu |
+| `CLAUDE.md` | pokyny pro Claude Code — načte tento README (`@README.md`) + nejdůležitější pravidla |
 
 Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!-- DATA:XXX:END -->`
 (TABULKA, ROZPIS, SOUPISKA, VYSLEDKY:A–D, NEJBLIZSI:A–D, TABULKA:A–D, STAV) — ručně se mezi nimi neupravuje.
@@ -221,6 +222,7 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 19. Přístup podle rolí: Data ze STIS jen admin; Interní jen hráči klubu; editor mimo klub jen do Správy webu.
 20. Úvod: karta „Staňte se součástí TTC Bystřice!“ (Tomáš Bruk, předseda, +420 776 772 200) a její úprava ve
     Správě webu → Informace.
+21. Kompletní přepis README.md a nový CLAUDE.md (odkazuje na README).
 
 ---
 
@@ -238,6 +240,4 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 - Případné přejmenování role „Správce klubu“ na „Správce“ (nabídnuto).
 - `clenove-ukazka.html` + `js/clenove-ukazka.js` jdou smazat (stará ukázka).
 - **Fotky hráčů** ručně do `images/hraci/ID.jpg`.
-- `CLAUDE.md` byl přejmenován na tento `README.md` — Claude Code si sám načítá jen `CLAUDE.md`; případně vytvořit
-  `CLAUDE.md` s odkazem na README.
 - GitHub Actions hlásí zastaralý Node 20 u `actions/checkout@v4` a `actions/setup-python@v5` (jen varování).
