@@ -515,7 +515,9 @@
       ls(KLIC_POZVANKA, null); ls(KLIC_REGISTRACE, null);
       return nactiData().then(vykresli);
     }).catch(function (err) {
-      $app.innerHTML = '<div class="cl-karta"><p class="cl-nadpis">Členskou sekci se nepodařilo načíst</p><p class="cl-pod">' + esc((err && err.message) || err) +
+      var m = (err && err.message) || String(err);
+      if (/schema cache|does not exist|registrovat_clena/i.test(m)) m = 'Databáze pro členskou sekci ještě není připravená — správce webu musí v Supabase spustit migraci 05 (zapisky.md, sekce 14).';
+      $app.innerHTML = '<div class="cl-karta"><p class="cl-nadpis">Členskou sekci se nepodařilo načíst</p><p class="cl-pod">' + esc(m) +
         '</p><button type="button" class="btn btn--sm" data-znovu>Zkusit znovu</button></div>';
     });
   }
