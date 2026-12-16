@@ -428,7 +428,7 @@
     D && D.clenove.forEach(function (c) { if (c.hrac_id && (!user || c.user_id !== user.id)) obsazeno[c.hrac_id] = true; });
     return '<select name="' + name + '" required><option value="">— vyberte své jméno —</option>' +
       (D ? D.hraci : []).slice().sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, 'cs'); }).map(function (h) {
-        return '<option value="' + esc(h.id) + '"' + (obsazeno[h.id] ? ' disabled' : '') + '>' + esc(jmenoHezky(h.jmeno)) + ((h.tymy || []).length ? ' (' + h.tymy.join(', ') + ')' : '') + (obsazeno[h.id] ? ' — už má účet' : '') + '</option>';
+        return '<option value="' + esc(h.id) + '"' + (obsazeno[h.id] ? ' disabled' : '') + '>' + esc(jmenoHezky(h.jmeno)) + (obsazeno[h.id] ? ' — už má účet' : '') + '</option>';
       }).join('') + '<option value="-">Nejsem v seznamu</option></select>';
   }
   function propojeni() {
