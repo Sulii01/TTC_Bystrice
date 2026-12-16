@@ -99,7 +99,7 @@
       odp.t0[j] = 'ano'; odp.t2[j] = 'ano';
     });
     return {
-      prihlasen: false, pohled: 'prehled', detail: null, persona: 'clen',
+      prihlasen: false, pohled: 'prehled', detail: null, persona: 'clen', filtrTym: '',
       clenove: clenove,
       kapitani: { A: 'Šedivý Radek', B: 'Telecký Jaroslav', C: 'Buda Boleslav', D: 'Lisztwan Leszek' },
       odp: odp, sestavy: {}, zruseno: {}, prelozeno: {}, nahradnici: {},   // nahradnici[idZapasu] = true → kapitán požádal o výpomoc
@@ -241,26 +241,13 @@
     }).join('') + '</div>';
   }
 
-  function kdoJsem() {
-    var r = mojeRole(), kap = TYMY_ABCD.filter(jsemKapitan);
-    var radky = [];
-    radky.push('<b>Týmy:</b> ' + mojeTymy().map(function (t) {
-      return t + (t === domov() ? ' (domovský)' : ' (náhradník)') + (jsemKapitan(t) ? ' — <b>kapitán</b>' : '');
-    }).join(', '));
-    if (r === 'spravce') radky.push('<b>Jako správce klubu</b> vidíš a řídíš všechny týmy, tréninky, ankety a členy.');
-    else if (r === 'admin') radky.push('<b>Jako admin webu</b> máš totéž co správce a navíc technickou správu webu.');
-    else if (kap.length) radky.push('<b>Jako kapitán</b> týmu ' + kap.join(', ') + ' vidíš všechny odpovědi, skládáš sestavu, připomínáš a zakládáš ankety týmu. V ostatních týmech jsi normální člen.');
-    else radky.push('Vidíš zápasy svých týmů, tréninky a ankety. Ostatní týmy nevidíš.');
-    return '<div class="cl-karta cl-kdo"><p class="cl-pod" style="margin:0">' + radky.join('<br>') + '</p></div>';
-  }
-
   function prehled() {
     var moje = UDALOSTI.filter(function (u) { return odpovidam(u) && !zruseno(u); }).sort(function (a, b) { return poradi(a) - poradi(b); });
     var ceka = moje.filter(function (u) { return !stav.odp[u.id][ja()]; });
     var ankety = stav.ankety.filter(function (a) { return smimHlasovat(a) && !hlasoval(a); });
     var hotovo = moje.filter(function (u) { return stav.odp[u.id][ja()]; });
     var slovo = { ano: '✓ ano', mozna: '? možná', ne: '✗ ne' };
-    return kdoJsem() +
+    return '' +
       '<h3 class="cl-h">Čeká na tvou odpověď (' + (ceka.length + ankety.length) + ')</h3>' +
       (ceka.length + ankety.length ? ceka.slice(0, 4).map(function (u) { return kartaUdalosti(u); }).join('') + ankety.map(kartaAnkety).join('') +
         (ceka.length > 4 ? '<p class="cl-pod">…a dalších ' + (ceka.length - 4) + ' v záložkách Zápasy a Tréninky.</p>' : '')
@@ -272,17 +259,18 @@
   }
 
   function seznamZapasu() {
-    var html = '<p class="cl-pod" style="margin-top:-6px">Ankety na zápasy vznikají samy z rozpisu ze STIS. ' +
-      (celyKlub() ? 'Jako ' + (mojeRole() === 'admin' ? 'admin' : 'správce') + ' vidíš všechny týmy.' : 'Vidíš jen týmy, na jejichž soupisce jsi.') + '</p>';
-    var poradi = [domov()].concat(TYMY_ABCD.filter(function (t) { return t !== domov(); }));
+    var poradi = [domov()].concat(TYMY_ABCD.filter(function (t) { return t !== domov(); })).filter(vidimTym);
+    if (poradi.indexOf(stav.filtrTym) < 0) stav.filtrTym = '';
+    var html = '<div class="album-nav cl-filtr">' +
+      [['', 'Všechny']].concat(TYMY_ABCD.filter(vidimTym).map(function (t) { return [t, 'Tým ' + t]; })).map(function (f) {
+        return '<button type="button" class="album-nav__rok' + (stav.filtrTym === f[0] ? ' is-active' : '') + '" data-filtr="' + f[0] + '">' + f[1] + '</button>';
+      }).join('') + '</div>';
     poradi.forEach(function (t) {
-      if (!vidimTym(t)) return;
-      var nadpis = 'Tým ' + t + ' · ' + SOUTEZ[t] + (t === domov() ? ' — tvůj domovský tým' : SOUPISKY[ja()].indexOf(t) >= 0 ? ' — jsi náhradník' : '') +
+      if (stav.filtrTym && stav.filtrTym !== t) return;
+      var nadpis = 'Tým ' + t + ' · ' + SOUTEZ[t] + (t === domov() ? ' — domovský' : SOUPISKY[ja()].indexOf(t) >= 0 ? ' — náhradník' : '') +
         (jsemKapitan(t) ? ' · kapitán' : '');
       html += '<h3 class="cl-h">' + nadpis + '</h3>' + ZAPASY.filter(function (u) { return u.tym === t; }).map(function (u) { return kartaUdalosti(u); }).join('');
     });
-    var skryte = TYMY_ABCD.filter(function (t) { return !vidimTym(t); });
-    if (skryte.length) html += '<p class="cl-pod">Tým ' + skryte.join(', ') + ' nevidíš — nejsi na jeho soupisce.</p>';
     return html;
   }
 
@@ -429,6 +417,7 @@
   $app.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var d = b.dataset, u, a;
+    if (d.filtr !== undefined) { stav.filtrTym = d.filtr; vykresli(); return; }
     if (d.pohled) { stav.pohled = d.pohled; stav.detail = null; vykresli(); window.scrollTo(0, 0); return; }
     if (d.detail) { stav.detail = d.detail; vykresli(); window.scrollTo(0, 0); return; }
     if (d.odp) {
