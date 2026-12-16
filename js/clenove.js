@@ -23,7 +23,10 @@
   var SOUTEZ = { A: 'Okresní přebor', B: 'OS 1. třídy', C: 'OS 4. třídy', D: 'OS 5. třídy' };
   var DNY = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
   var DNY_DLOUHE = { 1: 'Po', 2: 'Út', 3: 'St', 4: 'Čt', 5: 'Pá', 6: 'So', 7: 'Ne' };
-  var DOPREDU_DNI = 42;     // zápasy a tréninky na tolik dní dopředu
+  // zápasy: všechny zbývající v sezóně; tréninky: do konce března (konec sezóny)
+  var PREHLED_DNI = 30;   // Přehled a červené číslo hlídají jen nejbližších 30 dní (zbytek je v záložkách)
+  function brzy(u) { var d = new Date(dnes()); d.setDate(d.getDate() + PREHLED_DNI); return u.datum <= isoDen(d); }
+  function treninkyDo() { var d = dnes(); return (d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear()) + '-03-31'; }
   var KLIC_POZVANKA = 'ttc-pozvanka', KLIC_REGISTRACE = 'ttc-registrace';
 
   function ls(k, v) {   // localStorage bezpečně (v soukromém okně může chybět)
@@ -115,13 +118,12 @@
 
   // ---------- události (zápasy z rozpisu + tréninky podle rozvrhu) ----------
   function udalosti() {
-    var od = isoDen(dnes()), doD = new Date(dnes()); doD.setDate(doD.getDate() + DOPREDU_DNI);
-    var doIso = isoDen(doD), seznam = [];
+    var od = isoDen(dnes()), doIso = treninkyDo(), seznam = [];
     D.zapasy.forEach(function (z) {
       if (z.vysledek) return;
       var id = 'z:' + z.klic, zm = D.zmeny[id];
       var datum = zm ? zm.datum : z.datum, cas = zm ? hezkyCas(zm.cas) : z.cas;
-      if (datum < od || datum > doIso) return;
+      if (datum < od) return;
       seznam.push({ id: id, druh: 'zapas', tym: z.tym, kolo: z.kolo, datum: datum, cas: cas, souper: z.doma ? z.hoste : z.domaci,
         doma: z.doma, puvodni: zm ? hezkyDen(z.datum) + ' ' + z.cas : '', duvod: zm ? zm.duvod : '', zmeneno: zm ? zm.zmeneno : null });
     });
@@ -131,7 +133,6 @@
       var den = d.getDay() === 0 ? 7 : d.getDay();
       if (dny.indexOf(den) < 0) continue;
       var iso = isoDen(d), tz = D.treninkyZmeny[iso] || {};
-      if (iso > isoDen(new Date(dnes().getTime() + 21 * 86400000))) break;   // tréninky jen 3 týdny dopředu
       seznam.push({ id: 't:' + iso, druh: 'trenink', tym: null, datum: iso, cas: rozvrh.cas || '', misto: rozvrh.misto || '',
         zruseno: !!tz.zruseno, pozn: tz.pozn || '' });
     }
@@ -231,19 +232,19 @@
     }).join('') + '</div>';
   }
   function cekajici() {
-    return udalosti().filter(function (u) { return odpovidam(u) && !u.zruseno && !odpovedi(u)[user.id]; }).length +
+    return udalosti().filter(function (u) { return brzy(u) && odpovidam(u) && !u.zruseno && !odpovedi(u)[user.id]; }).length +
       D.ankety.filter(function (a) { return smimHlasovat(a) && !hlasoval(a); }).length;
   }
 
   function prehled() {
-    var moje = udalosti().filter(function (u) { return odpovidam(u) && !u.zruseno; });
+    var moje = udalosti().filter(function (u) { return brzy(u) && odpovidam(u) && !u.zruseno; });
     var ceka = moje.filter(function (u) { return !odpovedi(u)[user.id]; });
     var ankety = D.ankety.filter(function (a) { return smimHlasovat(a) && !hlasoval(a); });
     var hotovo = moje.filter(function (u) { return odpovedi(u)[user.id]; });
     var slovo = { ano: '✓ ano', mozna: '? možná', ne: '✗ ne' };
     var html = '';
     if (!ja.hrac_id) html += propojeni();
-    html += '<h3 class="cl-h">Čeká na tvou odpověď (' + (ceka.length + ankety.length) + ')</h3>' +
+    html += '<h3 class="cl-h">Čeká na tvou odpověď — příštích ' + PREHLED_DNI + ' dní (' + (ceka.length + ankety.length) + ')</h3>' +
       (ceka.length + ankety.length ? ceka.slice(0, 5).map(function (u) { return karta(u); }).join('') + ankety.map(kartaAnkety).join('') +
         (ceka.length > 5 ? '<p class="cl-pod">…a dalších ' + (ceka.length - 5) + ' v záložkách Zápasy a Tréninky.</p>' : '')
         : '<div class="cl-karta"><p class="cl-nadpis">✓ Vše máš zodpovězeno</p><p class="cl-pod" style="margin:0">Až přibude zápas, trénink nebo anketa, uvidíš ji tady.</p></div>');
@@ -268,7 +269,7 @@
       if (ui.filtrTym && ui.filtrTym !== t) return;
       var z = vse.filter(function (u) { return u.tym === t; });
       html += '<h3 class="cl-h">Tým ' + t + ' · ' + SOUTEZ[t] + (jsemKapitan(t) ? ' · jsi kapitán' : '') + '</h3>' +
-        (z.length ? z.map(function (u) { return karta(u); }).join('') : '<p class="cl-prazdne">V příštích ' + Math.round(DOPREDU_DNI / 7) + ' týdnech žádný zápas.</p>');
+        (z.length ? z.map(function (u) { return karta(u); }).join('') : '<p class="cl-prazdne">Žádný další zápas v této sezóně.</p>');
     });
     return html;
   }
@@ -279,7 +280,7 @@
     if (!(rozvrh.dny || []).length) {
       return '<p class="cl-prazdne">Rozvrh tréninků zatím není nastavený.' + (ridiKlub() ? ' Nastavíš ho v záložce <b>Členové</b> → Rozvrh tréninků.' : ' Nastaví ho správce klubu.') + '</p>';
     }
-    return '<p class="cl-pod" style="margin-top:-6px">Tréninky na 3 týdny dopředu podle rozvrhu (' +
+    return '<p class="cl-pod" style="margin-top:-6px">Tréninky do ' + hezkyDen(treninkyDo()).slice(3) + ' podle rozvrhu (' +
       rozvrh.dny.map(function (d) { return DNY_DLOUHE[d]; }).join(', ') + ' ' + esc(rozvrh.cas) + '). ' +
       (ridiKlub() ? 'Jako správce můžeš trénink zrušit a zase obnovit.' : 'Zrušit ho může správce klubu.') + '</p>' + t.map(function (u) { return karta(u); }).join('');
   }
