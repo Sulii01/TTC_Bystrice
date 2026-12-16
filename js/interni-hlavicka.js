@@ -20,6 +20,16 @@
       zobraz($('nav-sprava'), obsah || role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0);
       zobraz($('nav-odhlasit'), true);
       zobraz($('nav-profil'), true);
+      // kolik lidí čeká na schválení (jen správce/admin; ostatním databáze nic nevrátí)
+      if (role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0) {
+        sb.from('clenove').select('user_id', { count: 'exact', head: true }).eq('schvaleno', false).then(function (r) {
+          var el = $('nav-sprava'); if (!el || r.error) return;
+          var b = el.querySelector('.cl-badge');
+          if (!r.count) { if (b) b.remove(); return; }
+          if (!b) { b = document.createElement('span'); b.className = 'cl-badge'; el.appendChild(b); }
+          b.textContent = r.count; b.title = r.count + ' čeká na schválení';
+        });
+      }
     }).catch(function () { zobraz($('nav-odhlasit'), true); zobraz($('nav-profil'), true); });
   }
   sb.auth.getSession().then(function (r) { nastav(r.data && r.data.session); });

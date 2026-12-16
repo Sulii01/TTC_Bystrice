@@ -538,12 +538,25 @@
       '<button type="submit" class="btn btn--sm">Uložit</button></form>';
   }
 
+  // červené číslo „čeká na schválení“ u záložky Členové a u „Správa webu“ v hlavičce
+  function oznacCekajici() {
+    var n = ridiKlub() && D && D.clenove ? D.clenove.filter(function (c) { return !c.schvaleno; }).length : 0;
+    [['tab-btn-clenove', 'Členové'], ['nav-sprava', null]].forEach(function (x) {
+      var el = document.getElementById(x[0]); if (!el) return;
+      var b = el.querySelector('.cl-badge');
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.className = 'cl-badge'; el.appendChild(b); }
+      b.textContent = n; b.title = n + ' čeká na schválení';
+    });
+  }
   function vykresli() {
     if (!ja || !ja.schvaleno) return;
     if (REZIM === 'sprava') {
+      oznacCekajici();
       $app.innerHTML = ridiKlub() ? clenove() : '<p class="cl-prazdne">Členy spravuje správce klubu nebo admin.</p>';
       return;
     }
+    oznacCekajici();
     if (ui.pohled === 'clenove') ui.pohled = 'prehled';
     var obsah = ui.detail ? detail(udalost(ui.detail))
       : { prehled: prehled, zapasy: seznamZapasu, treninky: seznamTreninku, ankety: seznamAnket, clenove: clenove, profil: profil }[ui.pohled]();
