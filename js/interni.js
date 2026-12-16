@@ -75,6 +75,8 @@
   // role jsou seznam (clenove.role, migrace 06); starší databáze má jednu textovou roli
   function roleList(c) { return !c ? [] : Array.isArray(c.role) ? c.role : (c.role && c.role !== 'clen' ? [c.role] : []); }
   function maRoli(c, r) { return roleList(c).indexOf(r) >= 0; }
+  // do Interní smí člen klubu = hráč ze soupisky (hrac_id), nebo správce/admin; editor mimo klub jen do Správy webu
+  function maInterni(c) { return !!c && !!c.schvaleno && (!!c.hrac_id || maRoli(c, 'spravce') || maRoli(c, 'admin')); }
   function ridiKlub() { return !!ja && (maRoli(ja, 'spravce') || maRoli(ja, 'admin')); }
   function mojeTymy() {
     if (!ja || !ja.hrac_id) return [];
@@ -272,7 +274,7 @@
     var hotovo = moje.filter(function (u) { return odpovedi(u)[user.id]; });
     var slovo = { ano: '✓ ano', mozna: '? možná', ne: '✗ ne' };
     var html = '';
-    if (!ja.hrac_id) html += propojeni();
+    if (!ja.hrac_id && ridiKlub()) html += propojeni();
     html += '<h3 class="cl-h">Čeká na tvou odpověď — příštích ' + PREHLED_DNI + ' dní (' + (ceka.length + ankety.length) + ')</h3>' +
       (ceka.length + ankety.length ? ceka.slice(0, 5).map(function (u) { return karta(u); }).join('') + ankety.map(kartaAnkety).join('') +
         (ceka.length > 5 ? '<p class="cl-pod">…a dalších ' + (ceka.length - 5) + ' v záložkách Zápasy a Tréninky.</p>' : '')
@@ -603,16 +605,16 @@
       radek('Týmy (soupiska STIS)', tymy.length ? tymy.join(', ') : '—') +
       (kap.length ? radek('Kapitán', kap.join(', ')) : '') + '</div>' +
 
-      (ja.hrac_id ? '' : '<h3 class="cl-h">Přiřadit jméno ze soupisky</h3><form class="cl-karta cl-login cl-form" id="profil-jmeno" style="max-width:none">' +
+      (ja.hrac_id || !ridiKlub() ? '' : '<h3 class="cl-h">Přiřadit jméno ze soupisky</h3><form class="cl-karta cl-login cl-form" id="profil-jmeno" style="max-width:none">' +
         '<p class="cl-pod" style="margin-top:0">Pokud jsi na soupisce, vyber své jméno — ukážou se ti zápasy tvých týmů. <b>Jde to jen jednou</b>, změnu pak udělá správce.</p>' +
         vyberJmena('hrac') + '<button type="submit" class="btn btn--sm">Přiřadit</button><p class="cl-msg" id="msg-jmeno"></p></form>') +
 
-      '<h3 class="cl-h">Profilová fotka</h3><form class="cl-karta cl-login" id="profil-foto" style="max-width:none">' +
+      (!maInterni(ja) ? '' : '<h3 class="cl-h">Profilová fotka</h3><form class="cl-karta cl-login" id="profil-foto" style="max-width:none">' +
       '<p class="cl-pod" style="margin-top:0">Ukáže se ostatním členům u tvých odpovědí. Fotka se sama ořízne na čtverec a zmenší.</p>' +
       '<input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/*" required>' +
       '<div class="cl-akce"><button type="submit" class="btn btn--sm">Nahrát fotku</button>' +
       (ja.foto ? '<button type="button" class="btn btn--sm btn--ghost" data-foto-pryc>Odebrat fotku</button>' : '') + '</div>' +
-      '<p class="cl-msg" id="msg-foto"></p></form>' +
+      '<p class="cl-msg" id="msg-foto"></p></form>') +
 
       '<h3 class="cl-h">E-mail</h3><form class="cl-karta cl-login" id="profil-email" style="max-width:none">' +
       '<label>Nový e-mail<input type="email" name="email" required autocomplete="email" value="' + esc(user.email || '') + '"></label>' +
@@ -668,6 +670,10 @@
       return;
     }
     oznacCekajici();
+    if (!maInterni(ja)) {   // editor mimo klub: jen vlastní profil, bez Interní
+      $app.innerHTML = '<div class="cl-akce" style="margin:0 0 10px"><a class="btn btn--sm btn--ghost" href="sprava.html">← Správa webu</a></div>' + profil();
+      return;
+    }
     if (ui.pohled === 'clenove') ui.pohled = 'prehled';
     var obsah = ui.detail ? detail(udalost(ui.detail))
       : { prehled: prehled, zapasy: seznamZapasu, treninky: seznamTreninku, ankety: seznamAnket, clenove: clenove, profil: profil }[ui.pohled]();
@@ -742,6 +748,12 @@
       }
       if (!ja) return json('data/hraci/index.json').then(function (h) { D = { hraci: h, clenove: [] }; obrazovkaBezClenstvi(); });
       if (!ja.schvaleno) return obrazovkaCekani();
+      if (REZIM === 'interni' && !maInterni(ja) && location.hash !== '#profil') {
+        if (maRoli(ja, 'editor')) { location.replace('sprava.html'); return; }
+        $app.innerHTML = '<div class="cl-login cl-karta"><h1 style="font-size:1.8rem">Interní</h1><p class="cl-pod">Interní je jen pro hráče klubu ze soupisek STIS. ' +
+          'Tvůj účet zatím k žádnému hráči přiřazený není — přiřadí ho správce oddílu.</p></div>';
+        return;
+      }
       ls(KLIC_POZVANKA, null); ls(KLIC_REGISTRACE, null);
       return nactiData().then(vykresli);
     }).catch(function (err) {

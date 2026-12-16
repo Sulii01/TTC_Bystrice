@@ -21,7 +21,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
   Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=35`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=36`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -61,7 +61,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
 | `data/hraci/ID.json`, `index.json` | data hráčů (generuje skript) |
 | `data/zapisy/ID.json`, `index.json` | zápisy o utkání (generuje skript) |
 | `data/stis-potreba.json` | seznam stránek STIS k nahrání (generuje skript) |
-| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování), 05 (členská sekce), 06 (více rolí, více fotek), 07 (profilovky, jméno jen jednou), 08 (tréninky v kalendáři) |
+| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování), 05 (členská sekce), 06 (více rolí, více fotek), 07 (profilovky, jméno jen jednou), 08 (tréninky v kalendáři), 09 (Interní jen pro hráče klubu) |
 | `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy (SVG/PNG/EPS) v `tisk/qr/` |
 | `images/` | `Logo.png` (průhledné), `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů, ručně) |
 | `.github/workflows/` | `aktualizovat-data.yml` (každou hodinu), `supabase-probuzeni.yml` (každé 3 dny) |
@@ -164,6 +164,9 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
   (prázdný = člen). Kapitán = řádek v `kapitani` (tým → user). Nová role = rozšířit kontrolu `clenove_role_platne`
   (migrace) a seznam `ROLE` v `js/interni.js`. `moje_role()` (aktuality, galerie, STIS) bere role z `clenove`:
   admin/správce → 'admin', editor → 'editor'; `role_uzivatelu` zůstává jen jako záloha.
+- **Kdo smí do Interní** (migrace 09, `je_clen()`): schválený účet s `hrac_id` (hráč ze soupisky) nebo správce/admin.
+  Editor mimo klub („Nejsem v seznamu“) smí jen do Správy webu; v Interní uvidí jen svůj profil, navbar mu Interní
+  nenabízí. Jméno ze soupisky si po schválení sám přiřadit nesmí (RPC `registrovat_clena`), jen správce/admin.
 - Záložky Správy webu: admin = Aktuality, Fotogalerie, Data ze STIS, Členové; správce = Aktuality, Fotogalerie,
   Členové; editor = Aktuality, Fotogalerie. `stis-import.html` pustí jen admina (kontrola v prohlížeči).
 - **Profil** (`interni.html#profil`): profilovka (úložiště `profily/<user_id>/…`, RPC `nastavit_profilovku`, ukazuje se

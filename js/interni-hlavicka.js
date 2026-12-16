@@ -8,9 +8,9 @@
   function zobraz(el, ano) { if (el) el.hidden = !ano; }
 
   function nastav(session) {
-    if (!session) { ['nav-novy', 'nav-sprava', 'nav-profil', 'nav-odhlasit'].forEach(function (id) { zobraz($(id), false); }); return; }
+    if (!session) { ['nav-novy', 'nav-sprava', 'nav-profil', 'nav-odhlasit', 'nav-interni'].forEach(function (id) { zobraz($(id), false); }); return; }
     Promise.all([
-      sb.from('clenove').select('role, schvaleno').eq('user_id', session.user.id).maybeSingle(),
+      sb.from('clenove').select('*').eq('user_id', session.user.id).maybeSingle(),
       sb.rpc('moje_role')
     ]).then(function (v) {
       var c = v[0].data || {}, role = Array.isArray(c.role) ? c.role : (c.role && c.role !== 'clen' ? [c.role] : []);
@@ -20,6 +20,8 @@
       zobraz($('nav-sprava'), obsah || role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0);
       zobraz($('nav-odhlasit'), true);
       zobraz($('nav-profil'), true);
+      // do Interní jen člen klubu (hráč ze soupisky) nebo správce/admin — editor mimo klub ne
+      zobraz($('nav-interni'), !!c.schvaleno && (!!c.hrac_id || role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0));
       // kolik lidí čeká na schválení (jen správce/admin; ostatním databáze nic nevrátí)
       if (role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0) {
         sb.from('clenove').select('user_id', { count: 'exact', head: true }).eq('schvaleno', false).then(function (r) {
