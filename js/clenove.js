@@ -364,7 +364,20 @@
     var cekaji = D.clenove.filter(function (c) { return !c.schvaleno; });
     var schvaleni = D.clenove.filter(function (c) { return c.schvaleno; }).sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, 'cs'); });
     var rozvrh = D.nastaveni.treninky || { dny: [], cas: '18:00', misto: '' };
-    var html = '<h3 class="cl-h">Registrační odkaz</h3><div class="cl-karta">' +
+    // přehled registrací: kolik hráčů oddílu už má účet a kdo ještě chybí
+    var sUctem = {};
+    D.clenove.forEach(function (c) { if (c.hrac_id) sUctem[c.hrac_id] = c.schvaleno ? 'ok' : 'ceka'; });
+    var chybi = D.hraci.filter(function (h) { return !sUctem[h.id]; }).sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, 'cs'); });
+    var maji = D.hraci.length - chybi.length;
+    var html = '<h3 class="cl-h">Registrace</h3><div class="cl-karta">' +
+      '<p class="cl-nadpis">Zaregistrováno ' + maji + ' z ' + D.hraci.length + ' hráčů oddílu</p>' +
+      '<div class="stis-prubeh" style="margin:8px 0 10px"><span style="width:' + Math.round(maji / (D.hraci.length || 1) * 100) + '%"></span></div>' +
+      '<p class="cl-pod" style="margin:0">Schváleno ' + schvaleni.length + ' členů' + (cekaji.length ? ' · <b style="color:var(--yellow)">čeká na schválení ' + cekaji.length + '</b>' : '') +
+      (D.clenove.filter(function (c) { return !c.hrac_id; }).length ? ' · mimo seznam hráčů ' + D.clenove.filter(function (c) { return !c.hrac_id; }).length : '') + '</p>' +
+      (chybi.length ? '<details style="margin-top:10px"><summary class="cl-odkaz" style="cursor:pointer">Kdo ještě nemá účet (' + chybi.length + ')</summary>' +
+        '<p class="cl-pod" style="margin:8px 0 0">' + chybi.map(function (h) { return esc(jmenoHezky(h.jmeno)); }).join(', ') + '</p></details>' : '') +
+      '</div>';
+    html += '<h3 class="cl-h">Registrační odkaz</h3><div class="cl-karta">' +
       '<p class="cl-pod" style="margin-top:0">Pošlete ho členům (třeba do skupiny ve WhatsAppu). Každý si vybere své jméno, zadá e-mail a heslo — a vy ho tady schválíte.</p>' +
       '<input class="cl-kod" id="odkaz-pozvanky" readonly value="' + esc(odkaz) + '">' +
       '<div class="cl-akce"><button type="button" class="btn btn--sm" data-kopirovat>Zkopírovat</button>' +
