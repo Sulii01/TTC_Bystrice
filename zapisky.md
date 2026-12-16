@@ -422,6 +422,8 @@ e-mailového serveru pošle jen pár za hodinu).
   Členové (schvalování, role, kapitáni, rozvrh tréninků, registrační odkaz).
 - **+ Nový příspěvek** (vpravo nahoře): vybrat Aktualita nebo Fotky do galerie.
 - Přihlášení je jedno pro všechno a na zařízení zůstane (odhlásit: vpravo nahoře).
+- **Profil** (vpravo nahoře, na mobilu 👤): změna jména / hráče ze soupisky, e-mailu a hesla, odhlášení ze všech zařízení.
+- Tlačítko „Správa“ se teď jmenuje **Správa webu**.
 
 **Role** (Správa → Členové, zaškrtávátka; člověk jich může mít víc):
 - *Editor* — aktuality, fotogalerie, data ze STIS.

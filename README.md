@@ -21,7 +21,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
   Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=27`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=28`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -49,7 +49,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
 | `zapas.html` + `js/zapas.js` | zápis o utkání (`?id=` utkání): výsledek, hry se sety, statistika hráčů |
 | `galerie.html` | fotogalerie — alba podle let (`?rok=`), data ze Supabase |
 | `sprava.html` + `js/sprava.js` | **Správa**: aktuality (více fotek), fotogalerie, odkaz na Data ze STIS, Členové (vykresluje `js/interni.js`), „+ Nový příspěvek“ = `sprava.html#novy` |
-| `interni-hlavicka.js` | hlavička Interní/Správy: logo vlevo, vpravo „+ Nový příspěvek“, „Správa“, „Odhlásit“ podle rolí |
+| `interni-hlavicka.js` | hlavička Interní/Správy: logo vlevo, vpravo „+ Nový příspěvek“, „Správa webu“, „Profil“ (`interni.html#profil`), „Odhlásit“ podle rolí |
 | `admin.html`, `clenove.html` | jen přesměrování na `sprava.html` / `interni.html` (staré odkazy a registrační odkazy) |
 | `stis-import.html` + `js/stis-import.js` | Data ze STIS: tlačítko (bookmarklet) „Poslat na web TTC“ + přehled stránek k nahrání |
 | `js/obsah.js` | načítání aktualit a fotek ze Supabase na veřejné stránky |
@@ -164,6 +164,8 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
   (prázdný = člen). Kapitán = řádek v `kapitani` (tým → user). Nová role = rozšířit kontrolu `clenove_role_platne`
   (migrace) a seznam `ROLE` v `js/interni.js`. `moje_role()` (aktuality, galerie, STIS) bere role z `clenove`:
   admin/správce → 'admin', editor → 'editor'; `role_uzivatelu` zůstává jen jako záloha.
+- **Profil** (`interni.html#profil`): jméno/hráč ze soupisky (přes RPC `registrovat_clena`), e-mail a heslo
+  (`auth.updateUser`), odhlášení ze všech zařízení. Změna hesla už není ve Správě.
 - Jedno přihlášení pro Interní, Správu i Data ze STIS: `window.ttcSupabase()` v `js/supabase-config.js`
   (localStorage, klíč `ttc-clenove`). Dřívější odhlašování administrace po 30 min je zrušené.
 - Aktuality: `aktuality.fotky` (seznam, první = titulní, `foto` = kopie první kvůli kompatibilitě); na webu

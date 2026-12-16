@@ -463,14 +463,47 @@
   }
 
   // propojení účtu se jménem ze soupisky (hlavně pro admina, který účet měl dřív)
-  function vyberJmena(name) {
+  function vyberJmena(name, vybrany) {
     var obsazeno = {};
     D && D.clenove.forEach(function (c) { if (c.hrac_id && (!user || c.user_id !== user.id)) obsazeno[c.hrac_id] = true; });
     return '<select name="' + name + '" required><option value="">— vyberte své jméno —</option>' +
       (D ? D.hraci : []).slice().sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, 'cs'); }).map(function (h) {
-        return '<option value="' + esc(h.id) + '"' + (obsazeno[h.id] ? ' disabled' : '') + '>' + esc(jmenoHezky(h.jmeno)) + (obsazeno[h.id] ? ' — už má účet' : '') + '</option>';
-      }).join('') + '<option value="-">Nejsem v seznamu</option></select>';
+        return '<option value="' + esc(h.id) + '"' + (obsazeno[h.id] ? ' disabled' : '') + (vybrany === h.id ? ' selected' : '') + '>' + esc(jmenoHezky(h.jmeno)) + (obsazeno[h.id] ? ' — už má účet' : '') + '</option>';
+      }).join('') + '<option value="-"' + (vybrany === '-' ? ' selected' : '') + '>Nejsem v seznamu</option></select>';
   }
+  // ---------- můj profil (interni.html#profil) ----------
+  function profil() {
+    var kap = TYMY.filter(jsemKapitan), tymy = mojeTymy();
+    var radek = function (k, v) { return '<div class="cl-radek"><span>' + k + '</span><span>' + v + '</span></div>'; };
+    return '<h3 class="cl-h">Můj profil</h3><div class="cl-karta">' +
+      radek('Jméno', esc(jmenoHezky(ja.jmeno))) +
+      radek('E-mail', esc(user.email || '')) +
+      radek('Role', esc(popisRole(ja))) +
+      radek('Týmy (soupiska STIS)', tymy.length ? tymy.join(', ') : '—') +
+      (kap.length ? radek('Kapitán', kap.join(', ')) : '') + '</div>' +
+
+      '<h3 class="cl-h">Jméno a hráč ze soupisky</h3><form class="cl-karta cl-login cl-form" id="profil-jmeno" style="max-width:none">' +
+      '<p class="cl-pod" style="margin-top:0">Podle hráče ze soupisky se ti ukazují zápasy tvých týmů.</p>' +
+      vyberJmena('hrac', ja.hrac_id || '-') +
+      '<label class="cl-jine-jmeno"' + (ja.hrac_id ? ' hidden' : '') + '>Jméno (příjmení a jméno)<input type="text" name="jmeno" maxlength="60" value="' + esc(ja.hrac_id ? '' : ja.jmeno) + '"' + (ja.hrac_id ? '' : ' required') + '></label>' +
+      '<button type="submit" class="btn btn--sm">Uložit</button><p class="cl-msg" id="msg-jmeno"></p></form>' +
+
+      '<h3 class="cl-h">E-mail</h3><form class="cl-karta cl-login" id="profil-email" style="max-width:none">' +
+      '<label>Nový e-mail<input type="email" name="email" required autocomplete="email" value="' + esc(user.email || '') + '"></label>' +
+      '<button type="submit" class="btn btn--sm">Změnit e-mail</button>' +
+      '<p class="cl-pod" style="margin:8px 0 0">Pokud ti přijde potvrzovací e-mail, změna platí až po kliknutí na odkaz v něm. Přihlašuješ se pak novým e-mailem.</p>' +
+      '<p class="cl-msg" id="msg-email"></p></form>' +
+
+      '<h3 class="cl-h">Heslo</h3><form class="cl-karta cl-login" id="profil-heslo" style="max-width:none">' +
+      '<label>Nové heslo (aspoň 8 znaků)<input type="password" name="heslo1" minlength="8" required autocomplete="new-password"></label>' +
+      '<label>Nové heslo znovu<input type="password" name="heslo2" minlength="8" required autocomplete="new-password"></label>' +
+      '<button type="submit" class="btn btn--sm">Změnit heslo</button><p class="cl-msg" id="msg-heslo"></p></form>' +
+
+      '<h3 class="cl-h">Přihlášení</h3><div class="cl-karta"><p class="cl-pod" style="margin-top:0">Na tomto zařízení zůstáváš přihlášený. Když jsi se přihlásil na cizím počítači nebo jsi ztratil mobil, odhlas se všude.</p>' +
+      '<div class="cl-akce"><button type="button" class="btn btn--sm btn--ghost" data-odhlasit-vsude>Odhlásit ze všech zařízení</button></div></div>';
+  }
+  function msgV(id, text, dobre) { var m = document.getElementById(id); if (m) { m.textContent = text; m.classList.toggle('is-ok', !!dobre); } }
+
   function propojeni() {
     return '<form class="cl-karta cl-login cl-propojit" id="propojit" style="max-width:none"><p class="cl-nadpis">Propojte účet se svým jménem</p>' +
       '<p class="cl-pod">Podle jména ze soupisky STIS se vám ukážou zápasy vašich týmů.</p>' + vyberJmena('hrac') +
@@ -486,7 +519,7 @@
     }
     if (ui.pohled === 'clenove') ui.pohled = 'prehled';
     var obsah = ui.detail ? detail(udalost(ui.detail))
-      : { prehled: prehled, zapasy: seznamZapasu, treninky: seznamTreninku, ankety: seznamAnket, clenove: clenove }[ui.pohled]();
+      : { prehled: prehled, zapasy: seznamZapasu, treninky: seznamTreninku, ankety: seznamAnket, clenove: clenove, profil: profil }[ui.pohled]();
     $app.innerHTML = '<div class="cl-hlava"><h1>Ahoj, ' + esc(String(ja.jmeno).split(' ').slice(-1)[0]) + ' 👋</h1>' +
       '<span class="tag">' + esc(popisRole(ja)) + (mojeTymy().length ? ' · ' + mojeTymy().join(', ') : '') + '</span></div>' + taby() + obsah;
   }
@@ -584,7 +617,16 @@
         .catch(function (err) { msg('Nepovedlo se: ' + ((err && err.message) || err)); });
       return;
     }
-    if (d.pohled) { ui.pohled = d.pohled; ui.detail = null; vykresli(); window.scrollTo(0, 0); return; }
+    if (d.pohled) {
+      ui.pohled = d.pohled; ui.detail = null;
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      vykresli(); window.scrollTo(0, 0); return;
+    }
+    if ('odhlasitVsude' in d) {
+      if (!confirm('Odhlásit tě ze všech zařízení (mobil, počítač…)?')) return;
+      sb.auth.signOut({ scope: 'global' }).then(function () { location.href = 'interni.html'; });
+      return;
+    }
     if (d.detail) { ui.detail = d.detail; vykresli(); window.scrollTo(0, 0); return; }
     if (d.filtr !== undefined) { ui.filtrTym = d.filtr; vykresli(); return; }
 
@@ -740,6 +782,36 @@
         .catch(function (err) { msg((err && err.message) || String(err)); chyba(err); });
       return;
     }
+    if (f.id === 'profil-jmeno') {
+      r = hracZFormulare(f);
+      if (!r.jmeno) return msgV('msg-jmeno', 'Vyber své jméno, případně ho napiš.');
+      registrovat(null, r).then(function () { hlaska('Uloženo ✓'); return start(); })
+        .catch(function (err) { msgV('msg-jmeno', (err && err.message) || String(err)); });
+      return;
+    }
+    if (f.id === 'profil-email') {
+      var novy = f.email.value.trim();
+      if (novy === user.email) return msgV('msg-email', 'To je tvůj současný e-mail.');
+      msgV('msg-email', 'Ukládám…', true);
+      sb.auth.updateUser({ email: novy }).then(ok).then(function (res) {
+        var u = res.data && res.data.user;
+        if (u && u.email === novy) { user = u; msgV('msg-email', 'E-mail změněn ✓ Příště se přihlašuj adresou ' + novy + '.', true); }
+        else msgV('msg-email', 'Poslali jsme potvrzovací e-mail — změna platí po kliknutí na odkaz v něm.', true);
+      }).catch(function (err) {
+        var m = (err && err.message) || String(err);
+        msgV('msg-email', /already/i.test(m) ? 'Tento e-mail už používá jiný účet.' : /rate limit/i.test(m) ? 'Teď se nedá poslat e-mail, zkus to za hodinu.' : 'Nepovedlo se: ' + m);
+      });
+      return;
+    }
+    if (f.id === 'profil-heslo') {
+      if (f.heslo1.value !== f.heslo2.value) return msgV('msg-heslo', 'Hesla se neshodují.');
+      sb.auth.updateUser({ password: f.heslo1.value }).then(ok).then(function () { f.reset(); msgV('msg-heslo', 'Heslo změněno ✓', true); })
+        .catch(function (err) {
+          var m = (err && err.message) || String(err);
+          msgV('msg-heslo', /different|same/i.test(m) ? 'Nové heslo musí být jiné než současné.' : 'Nepovedlo se: ' + m);
+        });
+      return;
+    }
     if (f.id === 'nove-heslo') {
       sb.auth.updateUser({ password: f.heslo.value }).then(ok).then(function () { obnovaHesla = false; hlaska('Heslo změněno ✓'); start(); })
         .catch(function (err) { msg('Nepovedlo se: ' + ((err && err.message) || err)); });
@@ -809,6 +881,14 @@
   }
   setInterval(obnovaNaPozadi, OBNOVA_S * 1000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) obnovaNaPozadi(); });
+
+  // Profil se otevírá z hlavičky odkazem interni.html#profil
+  function hashPohled() {
+    if (location.hash === '#profil' && REZIM === 'interni') { ui.pohled = 'profil'; ui.detail = null; return true; }
+    return false;
+  }
+  hashPohled();
+  window.addEventListener('hashchange', function () { if (hashPohled() && ja && ja.schvaleno && D) { vykresli(); window.scrollTo(0, 0); } });
 
   // ---------- start ----------
   sb.auth.onAuthStateChange(function (ev, session) {

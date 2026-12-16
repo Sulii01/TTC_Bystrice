@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Správa — TTC Bystřice</title>
+<title>Správa webu — TTC Bystřice</title>
 <link rel="icon" type="image/png" href="images/Logo.png">
-<link rel="stylesheet" href="css/style.css?v=27">
+<link rel="stylesheet" href="css/style.css?v=28">
 </head>
 <body class="admin">
 
@@ -14,11 +14,12 @@
   <div class="container nav">
     <a href="index.html" class="brand" title="Zpět na web TTC Bystřice">
       <img src="images/Logo.png" alt="Logo TTC Bystřice">
-      <span class="brand__name">TTC Bystřice<span>Správa</span></span>
+      <span class="brand__name">TTC Bystřice<span>Správa webu</span></span>
     </a>
     <nav class="interni-nav" aria-label="Interní">
       <a href="interni.html" class="interni-nav__odkaz">← Interní</a>
       <a href="sprava.html#novy" class="btn btn--sm" id="nav-novy" hidden>+ Nový<span class="jen-pc"> příspěvek</span></a>
+      <a href="interni.html#profil" class="interni-nav__odkaz" id="nav-profil" title="Můj profil" hidden><span class="jen-mobil" aria-hidden="true">👤</span><span class="jen-pc">Profil</span></a>
       <button type="button" class="interni-nav__odhlasit" id="nav-odhlasit" aria-label="Odhlásit" title="Odhlásit" hidden><span class="jen-mobil" aria-hidden="true">⏻</span><span class="jen-pc">Odhlásit</span></button>
     </nav>
   </div>
@@ -44,20 +45,10 @@
       <div class="admin__bar">
         <div>Přihlášen(a): <strong id="kdo"></strong> <span class="tag" id="role"></span></div>
         <div class="admin__bar-actions">
-          <button class="btn btn--sm btn--ghost" id="btn-heslo" type="button">Změnit heslo</button>
+          <a class="btn btn--sm btn--ghost" href="interni.html#profil">Můj profil</a>
         </div>
       </div>
 
-      <form id="heslo-form" class="card admin__form" hidden>
-        <h2>Změna hesla</h2>
-        <label>Nové heslo (aspoň 8 znaků)<input type="password" name="heslo1" minlength="8" autocomplete="new-password" required></label>
-        <label>Nové heslo znovu<input type="password" name="heslo2" minlength="8" autocomplete="new-password" required></label>
-        <div class="admin__row">
-          <button type="submit" class="btn btn--sm">Uložit heslo</button>
-          <button type="button" class="btn btn--sm btn--ghost" id="heslo-zrusit">Zrušit</button>
-        </div>
-        <p class="admin__msg" id="heslo-msg" role="alert"></p>
-      </form>
 
       <!-- „+ Nový příspěvek“ z hlavičky (sprava.html#novy) -->
       <div id="novy-volba" class="card sprava-novy" hidden>
@@ -139,10 +130,10 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<script src="js/supabase-config.js?v=27"></script>
-<script src="js/interni-hlavicka.js?v=27"></script>
-<script src="js/interni.js?v=27"></script>
-<script src="js/sprava.js?v=27"></script>
+<script src="js/supabase-config.js?v=28"></script>
+<script src="js/interni-hlavicka.js?v=28"></script>
+<script src="js/interni.js?v=28"></script>
+<script src="js/sprava.js?v=28"></script>
 <div class="cl-toast" id="toast" role="status"></div>
 </body>
 </html>

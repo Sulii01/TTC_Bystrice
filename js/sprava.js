@@ -120,20 +120,6 @@
       .catch(function (err) { zprava('login-msg', cesky(err)); });
   });
 
-  // ---------- změna hesla ----------
-  $('btn-heslo').addEventListener('click', function () { $('heslo-form').hidden = false; });
-  $('heslo-zrusit').addEventListener('click', function () { $('heslo-form').reset(); $('heslo-form').hidden = true; zprava('heslo-msg', ''); });
-  $('heslo-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var f = e.target;
-    if (f.heslo1.value !== f.heslo2.value) return zprava('heslo-msg', 'Hesla se neshodují.');
-    sb.auth.updateUser({ password: f.heslo1.value }).then(function (res) {
-      if (res.error) throw res.error;
-      f.reset();
-      zprava('heslo-msg', 'Heslo bylo změněno.', true);
-    }).catch(function (err) { zprava('heslo-msg', cesky(err)); });
-  });
-
   // ---------- záložky ----------
   function prepniZalozku(id) {
     document.querySelectorAll('.admin__tab[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === id); });
