@@ -55,6 +55,19 @@
     return (mes === 12 ? 0 : mes * 100) + den;
   }
   function udalost(id) { return UDALOSTI.filter(function (u) { return u.id === id; })[0]; }
+  // přeložený zápas: nový termín žije ve stavu (u.den/u.cas jsou termíny z rozpisu)
+  function kdyDen(u) { var p = stav.prelozeno[u.id]; return p ? p.den : u.den; }
+  function kdyCas(u) { var p = stav.prelozeno[u.id]; return p ? p.cas : u.cas; }
+  function poradi(u) { var p = stav.prelozeno[u.id]; return p ? p.poradi : u.poradi; }
+  var DNY = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
+  function denZData(iso) {   // „2027-01-16“ -> „So 16. 1.“
+    var d = new Date(iso + 'T12:00:00');
+    return DNY[d.getDay()] + ' ' + d.getDate() + '. ' + (d.getMonth() + 1) + '.';
+  }
+  function isoZTerminu(den) {   // „Pá 15. 1.“ -> „2027-01-15“ (ukázka: prosinec 2026, leden 2027)
+    var m = /(\d+)\. (\d+)\./.exec(den), mes = +m[2];
+    return (mes === 12 ? '2026' : '2027') + '-' + String(mes).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0');
+  }
 
   // vymyšlené odpovědi (deterministicky, ať je ukázka pokaždé stejná)
   function hash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return h; }
@@ -89,7 +102,7 @@
       prihlasen: false, pohled: 'prehled', detail: null, persona: 'clen',
       clenove: clenove,
       kapitani: { A: 'Šedivý Radek', B: 'Telecký Jaroslav', C: 'Buda Boleslav', D: 'Lisztwan Leszek' },
-      odp: odp, sestavy: {}, zruseno: {}, nahradnici: {},   // nahradnici[idZapasu] = true → kapitán požádal o výpomoc
+      odp: odp, sestavy: {}, zruseno: {}, prelozeno: {}, nahradnici: {},   // nahradnici[idZapasu] = true → kapitán požádal o výpomoc
       ankety: [
         { id: 'a0', otazka: 'Kdy uděláme vánoční posezení?', vice: true, uzavre: 'Čt 17. 12. 20:00', autor: 'Bruk Tomáš', pro: '',
           moznosti: ['Pá 18. 12. od 18:00', 'So 19. 12. od 17:00', 'Ne 27. 12. od 16:00'],
@@ -189,11 +202,15 @@
     } else telo = '';
     return '<div class="cl-karta' + (muzu && !moje && !zrus ? ' is-ceka' : '') + (zrus ? ' is-zruseno' : '') + '">' +
       '<div class="cl-meta">' + (u.druh === 'trenink' ? '💪 Trénink' : '🏓 Zápas · <b>Tým ' + u.tym + '</b> · ' + SOUTEZ[u.tym] + ' · ' + stitek) + '</div>' +
-      '<p class="cl-nadpis">' + esc(u.den) + ' ' + u.cas + (u.druh === 'zapas' ? ' · ' + (u.doma ? 'doma' : 'venku') : '') + '</p>' +
+      '<p class="cl-nadpis">' + esc(kdyDen(u)) + ' ' + kdyCas(u) + (u.druh === 'zapas' ? ' · ' + (u.doma ? 'doma' : 'venku') : '') + '</p>' +
+      (stav.prelozeno[u.id] ? '<span class="cl-hraje cl-hraje--prelozeno">⇄ Přeloženo z ' + esc(u.den) + ' ' + u.cas +
+        (stav.prelozeno[u.id].duvod ? ' — ' + esc(stav.prelozeno[u.id].duvod) : '') + '</span>' : '') +
       '<p class="cl-pod">' + esc(nazevUdalosti(u)) + (u.druh === 'trenink' ? ' · herna ZŠ Bystřice' : '') + '</p>' + telo +
       (zrus || bezOdkazu ? '' : '<div class="cl-souhrn"><span>' + souhrn(u) + '</span><button type="button" class="cl-odkaz" data-detail="' + u.id + '">' +
         (u.druh === 'zapas' && ridimTym(u.tym) ? 'Sestava a kdo může →' : u.druh === 'zapas' ? 'Kdo může →' : 'Kdo přijde →') + '</button></div>') +
-      (u.druh === 'trenink' && celyKlub() && !zrus && !bezOdkazu ? '<div class="cl-akce"><button type="button" class="btn btn--sm btn--ghost" data-zrusit="' + u.id + '">Zrušit trénink</button></div>' : '') +
+      (u.druh === 'trenink' && celyKlub() && !bezOdkazu && !u.zruseno ? '<div class="cl-akce">' + (zrus
+        ? '<button type="button" class="btn btn--sm btn--ghost" data-obnovit="' + u.id + '">Obnovit trénink</button>'
+        : '<button type="button" class="btn btn--sm btn--ghost" data-zrusit="' + u.id + '">Zrušit trénink</button>') + '</div>' : '') +
       '</div>';
   }
   function kartaAnkety(a) {
@@ -238,7 +255,7 @@
   }
 
   function prehled() {
-    var moje = UDALOSTI.filter(function (u) { return odpovidam(u) && !zruseno(u); }).sort(function (a, b) { return a.poradi - b.poradi; });
+    var moje = UDALOSTI.filter(function (u) { return odpovidam(u) && !zruseno(u); }).sort(function (a, b) { return poradi(a) - poradi(b); });
     var ceka = moje.filter(function (u) { return !stav.odp[u.id][ja()]; });
     var ankety = stav.ankety.filter(function (a) { return smimHlasovat(a) && !hlasoval(a); });
     var hotovo = moje.filter(function (u) { return stav.odp[u.id][ja()]; });
@@ -249,7 +266,7 @@
         (ceka.length > 4 ? '<p class="cl-pod">…a dalších ' + (ceka.length - 4) + ' v záložkách Zápasy a Tréninky.</p>' : '')
         : '<div class="cl-karta"><p class="cl-nadpis">✓ Vše máš zodpovězeno</p><p class="cl-pod" style="margin:0">Až přibude zápas nebo anketa, uvidíš ji tady (a přijde ti upozornění).</p></div>') +
       (hotovo.length ? '<h3 class="cl-h">Už odpovězeno</h3><div class="cl-karta">' + hotovo.map(function (u) {
-        return '<div class="cl-radek"><span>' + esc(u.den) + ' · ' + (u.druh === 'trenink' ? 'Trénink' : 'Zápas ' + u.tym + ' – ' + esc(u.souper)) + '</span>' +
+        return '<div class="cl-radek"><span>' + esc(kdyDen(u)) + ' · ' + (u.druh === 'trenink' ? 'Trénink' : 'Zápas ' + u.tym + ' – ' + esc(u.souper)) + '</span>' +
           '<span>' + slovo[stav.odp[u.id][ja()]] + ' · <button type="button" class="cl-odkaz" data-detail="' + u.id + '">změnit</button></span></div>';
       }).join('') + '</div>' : '');
   }
@@ -271,7 +288,8 @@
 
   function seznamTreninku() {
     return '<p class="cl-pod" style="margin-top:-6px">Tréninky se zakládají samy podle rozvrhu (út a čt 18:00) a vidí je všichni. ' +
-      (celyKlub() ? 'Jako správce můžeš trénink zrušit.' : 'Zrušit ho může správce klubu.') + '</p>' +
+      (celyKlub() ? 'Jako ' + (mojeRole() === 'admin' ? 'admin' : 'správce') + ' můžeš trénink zrušit (a zase obnovit) — všichni dostanou upozornění.'
+        : 'Zrušit ho může správce klubu (Tomáš Bruk) nebo admin.') + '</p>' +
       TRENINKY.map(function (u) { return kartaUdalosti(u); }).join('');
   }
 
@@ -345,6 +363,19 @@
       '</div>';
     if (u.druh !== 'zapas') return html;
 
+    if (ridimTym(u.tym)) {
+      var pr = stav.prelozeno[u.id];
+      html += '<h3 class="cl-h">Přeložit zápas</h3><form class="cl-karta cl-form" id="prelozit" data-id="' + u.id + '">' +
+        '<p class="cl-pod" style="margin-top:0">Termín z rozpisu: <b style="color:var(--white)">' + esc(u.den) + ' ' + u.cas + '</b>' +
+        (pr ? ' · teď přeloženo na <b style="color:var(--yellow)">' + esc(pr.den) + ' ' + pr.cas + '</b>' : '') + '</p>' +
+        '<div class="cl-clen__radky"><label>Nový den<input type="date" name="datum" required value="' + isoZTerminu(kdyDen(u)) + '" min="2026-12-16" max="2027-06-30"></label>' +
+        '<label>Začátek<input type="time" name="cas" required value="' + kdyCas(u) + '" step="900"></label></div>' +
+        '<label style="margin-top:12px">Důvod (uvidí hráči, nepovinné)<input type="text" name="duvod" maxlength="100" placeholder="např. soupeř nemá hernu" value="' + esc(pr ? pr.duvod : '') + '"></label>' +
+        '<div class="cl-akce"><button type="submit" class="btn btn--sm">Přeložit a dát vědět hráčům</button>' +
+        (pr ? '<button type="button" class="btn btn--sm btn--ghost" data-zpet-termin="' + u.id + '">Vrátit původní termín</button>' : '') + '</div>' +
+        '<p class="cl-pod" style="margin:10px 0 0">Odpovědi hráčů se vynulují (nový termín se musí potvrdit znovu). ' +
+        'Přeložení je potřeba dohodnout se soupeřem a nahlásit svazu — tady se tím jen informují hráči.</p></form>';
+    }
     var nahr = nahradniciTymu(u.tym), pozadano = !!stav.nahradnici[u.id];
     var nahrAno = nahr.filter(function (j) { return o[j] === 'ano'; });
     html += '<h3 class="cl-h">Náhradníci (na soupisce ' + u.tym + ', domovský tým jiný)</h3><div class="cl-karta">' +
@@ -415,7 +446,15 @@
     }
     if (d.zrusit) {
       stav.zruseno[d.zrusit] = true; vykresli();
-      notifikace('Trénink ' + udalost(d.zrusit).den + ' je ZRUŠEN.'); return;
+      notifikace('Trénink ' + kdyDen(udalost(d.zrusit)) + ' je ZRUŠEN.'); return;
+    }
+    if (d.obnovit) {
+      delete stav.zruseno[d.obnovit]; vykresli();
+      notifikace('Trénink ' + kdyDen(udalost(d.obnovit)) + ' se KONÁ — byl obnoven.'); return;
+    }
+    if (d.zpetTermin) {
+      delete stav.prelozeno[d.zpetTermin]; stav.odp[d.zpetTermin] = {}; vykresli();
+      hlaska('Vrácen původní termín — hráči dostali upozornění'); return;
     }
     if (d.pripomenout) {
       hlaska('Připomínka odeslána (upozornění v mobilu + e-mail)');
@@ -427,7 +466,7 @@
         if (j !== ja() && !stav.odp[u.id][j]) { var r = hash(u.id + j) % 4; if (r < 3) stav.odp[u.id][j] = r < 2 ? 'ano' : 'ne'; }
       });
       vykresli(); hlaska('Náhradníci dostali upozornění');
-      setTimeout(function () { notifikace('Tým ' + u.tym + ' prosí o výpomoc: ' + u.den + ' ' + u.cas + ' (' + u.souper + ')'); }, 900);
+      setTimeout(function () { notifikace('Tým ' + u.tym + ' prosí o výpomoc: ' + kdyDen(u) + ' ' + kdyCas(u) + ' (' + u.souper + ')'); }, 900);
       return;
     }
     if (d.potvrdit) {
@@ -435,7 +474,7 @@
       if (s.hraci.length !== 4) { hlaska('Vyberte přesně 4 hráče (vybráno ' + s.hraci.length + ')'); return; }
       s.potvrzena = true; stav.sestavy[d.potvrdit] = s; u = udalost(d.potvrdit);
       vykresli(); hlaska('Sestava potvrzena, hráči dostali upozornění');
-      setTimeout(function () { notifikace('Sestava na zápas ' + u.den + ' ' + u.cas + ' (' + u.souper + ') je potvrzená.'); }, 900);
+      setTimeout(function () { notifikace('Sestava na zápas ' + kdyDen(u) + ' ' + kdyCas(u) + ' (' + u.souper + ') je potvrzená.'); }, 900);
       return;
     }
     if (d.pozvat) {
@@ -447,7 +486,7 @@
     if (d.wa) {
       a = stav.ankety.filter(function (x) { return x.id === d.wa; })[0]; u = udalost(d.wa);
       var text = a ? '📊 Anketa: ' + a.otazka + ' — hlasujte tady: '
-        : '🏓 Zápas ' + u.tym + ' ' + u.den + ' ' + u.cas + ' (' + u.souper + ') — potvrďte, jestli můžete hrát: ';
+        : '🏓 Zápas ' + u.tym + ' ' + kdyDen(u) + ' ' + kdyCas(u) + ' (' + u.souper + ') — potvrďte, jestli můžete hrát: ';
       window.open('https://wa.me/?text=' + encodeURIComponent(text + location.href), '_blank', 'noopener');
     }
   });
@@ -471,6 +510,15 @@
     if (e.target.id === 'login') {
       stav.prihlasen = true; vykresli();
       setTimeout(function () { notifikace('Nový zápas: Tým B, Pá 15. 1. 17:30 proti Sokol Ropice. Můžeš hrát?'); }, 1200);
+      return;
+    }
+    if (e.target.id === 'prelozit') {
+      var fp = e.target, id = fp.dataset.id, uu = udalost(id), den = denZData(fp.datum.value);
+      stav.prelozeno[id] = { den: den, cas: fp.cas.value, duvod: fp.duvod.value.trim(), poradi: datumPoradi(den) };
+      stav.odp[id] = {};                       // nový termín: všichni odpovídají znovu
+      if (stav.sestavy[id]) stav.sestavy[id].potvrzena = false;
+      vykresli(); hlaska('Zápas přeložen — hráči dostali upozornění');
+      setTimeout(function () { notifikace('Zápas ' + uu.tym + ' (' + uu.souper + ') PŘELOŽEN na ' + den + ' ' + fp.cas.value + '. Můžeš hrát?'); }, 900);
       return;
     }
     if (e.target.id === 'nova-anketa') {
