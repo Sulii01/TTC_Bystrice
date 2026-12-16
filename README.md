@@ -21,7 +21,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
   Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=31`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=32`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -61,7 +61,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
 | `data/hraci/ID.json`, `index.json` | data hráčů (generuje skript) |
 | `data/zapisy/ID.json`, `index.json` | zápisy o utkání (generuje skript) |
 | `data/stis-potreba.json` | seznam stránek STIS k nahrání (generuje skript) |
-| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování), 05 (členská sekce), 06 (více rolí, více fotek), 07 (profilovky, jméno jen jednou) |
+| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování), 05 (členská sekce), 06 (více rolí, více fotek), 07 (profilovky, jméno jen jednou), 08 (tréninky v kalendáři) |
 | `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy (SVG/PNG/EPS) v `tisk/qr/` |
 | `images/` | `Logo.png` (průhledné), `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů, ručně) |
 | `.github/workflows/` | `aktualizovat-data.yml` (každou hodinu), `supabase-probuzeni.yml` (každé 3 dny) |
@@ -176,8 +176,10 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
   správce nesmí měnit roli admin (trigger `hlidat_roli_admin`). Otestováno v PostgreSQL (role, čekající, cizí tým).
 - Registrace: odkaz `clenove.html?pozvanka=KÓD` (kód v `nastaveni`), `auth.signUp` → RPC `registrovat_clena`
   → čeká na schválení. V Supabase musí být zapnuté „Allow new users to sign up“ a vypnuté „Confirm email“.
-- Klíče událostí: zápas `z:B-13`, trénink `t:2027-01-12`. Přeložení = `zapasy_zmeny` (odpovědi starší než
-  přeložení se nepočítají), zrušení tréninku = `treninky_zmeny`, rozvrh tréninků = `nastaveni.treninky`.
+- Klíče událostí: zápas `z:B-13`, trénink `t:<id>`. Přeložení = `zapasy_zmeny` (odpovědi starší než
+  přeložení se nepočítají). **Tréninky** = tabulka `treninky` (migrace 08): každý termín jeden řádek (datum, od–do,
+  místo, poznámka, zrušeno, `serie` pro opakované). V Interní → Tréninky kalendář po měsících a „+ Nový trénink“
+  (neopakuje se / týdně / každé 2 týdny / vybrané dny, do data). Starý rozvrh `nastaveni.treninky` a `treninky_zmeny` se nepoužívají.
 - Upozornění zatím jen přes tlačítka „Sdílet / Připomenout ve WhatsAppu“ (žádné e-maily ani push).
 - Obnova na pozadí: každých 30 s a po návratu na kartu se data načtou znovu; překreslí se jen při změně
   a ne během vyplňování (rozepsaný text, fokus ve formuláři, rozbalené `<details>`).

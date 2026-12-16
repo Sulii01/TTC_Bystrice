@@ -109,14 +109,17 @@
       sb.from('treninky_zmeny').select('datum, zruseno, pozn'),
       sb.from('nastaveni').select('klic, hodnota'),
       sb.from('ankety').select('id, otazka, moznosti, vice, tym, uzavre, autor, vytvoreno').order('vytvoreno', { ascending: false }),
-      sb.from('hlasy').select('anketa, user_id, moznost')
+      sb.from('hlasy').select('anketa, user_id, moznost'),
+      sb.from('treninky').select('*').order('datum').order('cas_od')
     ]).then(function (v) {
-      for (var i = 2; i < v.length; i++) ok(v[i]);
+      for (var i = 2; i < 12; i++) ok(v[i]);
+      if (v[12].error && !/treninky|schema cache|does not exist/i.test(v[12].error.message)) throw v[12].error;
       var nast = {};
       v[9].data.forEach(function (r) { nast[r.klic] = r.hodnota; });
       D = {
         zapasy: v[0] || [], hraci: v[1] || [], clenove: v[2].data, soupisky: v[3].data, kapitani: v[4].data,
-        odpovedi: v[5].data, zmeny: {}, sestavy: {}, treninkyZmeny: {}, nastaveni: nast, ankety: v[10].data, hlasy: v[11].data
+        odpovedi: v[5].data, zmeny: {}, sestavy: {}, treninkyZmeny: {}, nastaveni: nast, ankety: v[10].data, hlasy: v[11].data,
+        treninky: v[12].data || [], treninkyChybi: !!v[12].error
       };
       v[6].data.forEach(function (r) { D.zmeny[r.udalost] = r; });
       v[7].data.forEach(function (r) { D.sestavy[r.udalost] = r; });
@@ -138,15 +141,11 @@
       seznam.push({ id: id, druh: 'zapas', tym: z.tym, kolo: z.kolo, datum: datum, cas: cas, souper: z.doma ? z.hoste : z.domaci, misto: z.misto || '',
         doma: z.doma, puvodni: zm ? hezkyDen(z.datum) + ' ' + z.cas : '', duvod: zm ? zm.duvod : '', zmeneno: zm ? zm.zmeneno : null });
     });
-    var rozvrh = D.nastaveni.treninky || {};
-    var dny = rozvrh.dny || [];
-    for (var d = new Date(dnes()); isoDen(d) <= doIso && dny.length; d.setDate(d.getDate() + 1)) {
-      var den = d.getDay() === 0 ? 7 : d.getDay();
-      if (dny.indexOf(den) < 0) continue;
-      var iso = isoDen(d), tz = D.treninkyZmeny[iso] || {};
-      seznam.push({ id: 't:' + iso, druh: 'trenink', tym: null, datum: iso, cas: rozvrh.cas || '', misto: rozvrh.misto || '',
-        zruseno: !!tz.zruseno, pozn: tz.pozn || '' });
-    }
+    D.treninky.forEach(function (t) {
+      if (t.datum < od) return;
+      seznam.push({ id: 't:' + t.id, tid: t.id, serie: t.serie, druh: 'trenink', tym: null, datum: t.datum, cas: hezkyCas(t.cas_od),
+        casDo: t.cas_do ? hezkyCas(t.cas_do) : '', misto: t.misto || '', zruseno: !!t.zruseno, pozn: t.pozn || '' });
+    });
     return seznam.sort(function (a, b) { return (a.datum + a.cas).localeCompare(b.datum + b.cas); });
   }
   function udalost(id) { return udalosti().filter(function (u) { return u.id === id; })[0]; }
@@ -187,7 +186,7 @@
   function termin(u) {
     var misto = u.druh === 'trenink' ? u.misto : u.misto;
     return '<div class="cl-termin"><div class="cl-termin__den">' + hezkyDen(u.datum) + '</div>' +
-      '<div class="cl-termin__cas">' + esc(u.cas) + '</div>' +
+      '<div class="cl-termin__cas">' + esc(u.cas) + (u.casDo ? '<small>–' + esc(u.casDo) + '</small>' : '') + '</div>' +
       '<div class="cl-termin__tymy">' + esc(u.druh === 'trenink' ? 'Trénink' : nazev(u)) + '</div>' +
       '<div class="cl-termin__misto">' + (u.druh === 'zapas' ? (u.doma ? '🏠 doma' : '🚗 venku') + (misto ? ' · ' : '') : '📍 ') +
       (misto ? '<a href="' + mapa(misto) + '" target="_blank" rel="noopener">' + esc(misto) + '</a>' : (u.druh === 'zapas' ? '' : 'místo neuvedeno')) + '</div></div>';
@@ -224,8 +223,8 @@
       termin(u) + telo +
       (vDetailu || u.zruseno ? '' : '<button type="button" class="cl-wa__detail" data-detail="' + esc(u.id) + '">Detail</button>') +
       (u.druh === 'trenink' && ridiKlub() && !vDetailu ? '<div class="cl-akce" style="justify-content:center">' + (u.zruseno
-        ? '<button type="button" class="btn btn--sm btn--ghost" data-obnovit="' + u.datum + '">Obnovit trénink</button>'
-        : '<button type="button" class="btn btn--sm btn--ghost" data-zrusit="' + u.datum + '">Zrušit trénink</button>') + '</div>' : '') +
+        ? '<button type="button" class="btn btn--sm btn--ghost" data-obnovit="' + u.tid + '">Obnovit trénink</button>'
+        : '<button type="button" class="btn btn--sm btn--ghost" data-zrusit="' + u.tid + '">Zrušit trénink</button>') + '</div>' : '') +
       '</div>';
   }
   function smimHlasovat(a) { return (!a.tym || mojeTymy().indexOf(a.tym) >= 0 || ridiKlub()) && !(a.uzavre && new Date(a.uzavre) < new Date()); }
@@ -304,15 +303,96 @@
     return html;
   }
 
-  function seznamTreninku() {
-    var t = udalosti().filter(function (u) { return u.druh === 'trenink'; });
-    var rozvrh = D.nastaveni.treninky || {};
-    if (!(rozvrh.dny || []).length) {
-      return '<p class="cl-prazdne">Rozvrh tréninků zatím není nastavený.' + (ridiKlub() ? ' Nastavíš ho v záložce <b>Členové</b> → Rozvrh tréninků.' : ' Nastaví ho správce klubu.') + '</p>';
+  // ---------- tréninky: kalendář, vytváření (jako v Google Kalendáři), seznam ----------
+  var MESICE = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+  var VE_DNE = { 1: 'v pondělí', 2: 'v úterý', 3: 've středu', 4: 've čtvrtek', 5: 'v pátek', 6: 'v sobotu', 7: 'v neděli' };
+  function denTydne(iso) { var g = zIso(iso).getDay(); return g === 0 ? 7 : g; }
+  function plusDny(iso, n) { var d = zIso(iso); d.setDate(d.getDate() + n); return isoDen(d); }
+  function treninkyDne(iso) { return D.treninky.filter(function (t) { return t.datum === iso; }); }
+
+  function kalendar() {
+    var m = ui.mesic || isoDen(dnes()).slice(0, 7), r = +m.slice(0, 4), mes = +m.slice(5, 7) - 1;
+    var prvni = new Date(r, mes, 1), pocet = new Date(r, mes + 1, 0).getDate();
+    var posun = (prvni.getDay() + 6) % 7, dnesIso = isoDen(dnes());
+    var bunky = '';
+    for (var k = 0; k < posun; k++) bunky += '<span></span>';
+    for (var d = 1; d <= pocet; d++) {
+      var iso = r + '-' + String(mes + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var t = treninkyDne(iso), aktivni = t.filter(function (x) { return !x.zruseno; });
+      var cls = (iso === dnesIso ? ' is-dnes' : '') + (iso < dnesIso ? ' is-minule' : '') +
+        (aktivni.length ? ' is-trenink' : t.length ? ' is-zruseno' : '') + (ui.novyDatum === iso && ui.novyTrenink ? ' is-vybrany' : '');
+      var klik = t.length ? ' data-detail="t:' + t[0].id + '"' : (ridiKlub() && iso >= dnesIso ? ' data-novy-den="' + iso + '"' : '');
+      bunky += '<button type="button" class="cl-kal__den' + cls + '"' + klik + (klik ? '' : ' disabled') +
+        ' title="' + (t.length ? (aktivni.length ? 'Trénink ' + hezkyCas(t[0].cas_od) : 'Zrušený trénink') : '') + '">' + d + '</button>';
     }
-    return '<p class="cl-pod" style="margin-top:-6px">Tréninky do ' + hezkyDen(treninkyDo()).slice(3) + ' podle rozvrhu (' +
-      rozvrh.dny.map(function (d) { return DNY_DLOUHE[d]; }).join(', ') + ' ' + esc(rozvrh.cas) + '). ' +
-      (ridiKlub() ? 'Jako správce můžeš trénink zrušit a zase obnovit.' : 'Zrušit ho může správce klubu.') + '</p>' + t.map(function (u) { return karta(u); }).join('');
+    var pred = isoDen(new Date(r, mes - 1, 1)).slice(0, 7), dalsi = isoDen(new Date(r, mes + 1, 1)).slice(0, 7);
+    return '<div class="cl-karta cl-kal"><div class="cl-kal__hlava"><button type="button" class="cl-kal__sipka" data-mesic="' + pred + '" aria-label="Předchozí měsíc">‹</button>' +
+      '<strong>' + MESICE[mes] + ' ' + r + '</strong><button type="button" class="cl-kal__sipka" data-mesic="' + dalsi + '" aria-label="Další měsíc">›</button></div>' +
+      '<div class="cl-kal__mrizka">' + ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'].map(function (x) { return '<b>' + x + '</b>'; }).join('') + bunky + '</div>' +
+      '<p class="cl-kal__legenda"><span class="is-trenink"></span> trénink <span class="is-zruseno"></span> zrušený' +
+      (ridiKlub() ? ' · klepnutím na volný den vytvoříš trénink' : '') + '</p></div>';
+  }
+
+  // termíny podle formuláře „Nový trénink“
+  function terminyZFormulare(f) {
+    var start = f.datum.value, typ = f.opakovani.value, konec = f.do.value || start, out = [];
+    if (!start) return out;
+    if (typ === 'ne') return [start];
+    var dny = Array.prototype.filter.call(f.querySelectorAll('[name=den]'), function (x) { return x.checked; }).map(function (x) { return +x.value; });
+    for (var iso = start, n = 0; iso <= konec && out.length < 200 && n < 800; iso = plusDny(iso, 1), n++) {
+      var rozdil = Math.round((zIso(iso) - zIso(start)) / 86400000);
+      if (typ === 'tyden' && rozdil % 7 === 0) out.push(iso);
+      if (typ === '2tyden' && rozdil % 14 === 0) out.push(iso);
+      if (typ === 'dny' && dny.indexOf(denTydne(iso)) >= 0) out.push(iso);
+    }
+    return out;
+  }
+  function aktualizujNovyTrenink(f) {
+    var den = f.datum.value ? denTydne(f.datum.value) : 3;
+    var sel = f.opakovani, zvol = sel.value;
+    sel.options[1].textContent = 'Týdně ' + VE_DNE[den];
+    sel.options[2].textContent = 'Každé 2 týdny ' + VE_DNE[den];
+    f.querySelector('.cl-opak-do').hidden = zvol === 'ne';
+    f.querySelector('.cl-opak-dny').hidden = zvol !== 'dny';
+    var t = terminyZFormulare(f);
+    f.querySelector('.cl-opak-nahled').innerHTML = t.length
+      ? 'Vytvoří se <b>' + t.length + '</b> ' + (t.length === 1 ? 'trénink' : t.length < 5 ? 'tréninky' : 'tréninků') + ': ' +
+        t.slice(0, 6).map(hezkyDen).join(', ') + (t.length > 6 ? ' … ' + hezkyDen(t[t.length - 1]) : '')
+      : 'Vyber datum.';
+    f.querySelector('button[type=submit]').textContent = t.length > 1 ? 'Vytvořit ' + t.length + ' tréninků' : 'Vytvořit trénink';
+  }
+  function formularTreninku() {
+    var posledni = D.treninky[D.treninky.length - 1] || {};
+    var datum = ui.novyDatum || isoDen(dnes()), den = denTydne(datum);
+    return '<form class="cl-karta cl-form cl-novy-trenink" id="novy-trenink"><p class="cl-nadpis" style="margin-bottom:12px">Nový trénink</p>' +
+      '<div class="cl-clen__radky"><label>Datum<input type="date" name="datum" required value="' + datum + '" min="' + isoDen(dnes()) + '"></label>' +
+      '<label>Od<input type="time" name="od" required step="900" value="' + esc(posledni.cas_od ? hezkyCas(posledni.cas_od) : '18:00') + '"></label>' +
+      '<label>Do<input type="time" name="dok" step="900" value="' + esc(posledni.cas_do ? hezkyCas(posledni.cas_do) : '20:00') + '"></label></div>' +
+      '<label>Opakování<select name="opakovani"><option value="ne">Neopakuje se</option><option value="tyden">Týdně ' + VE_DNE[den] + '</option>' +
+      '<option value="2tyden">Každé 2 týdny ' + VE_DNE[den] + '</option><option value="dny">Vybrané dny v týdnu…</option></select></label>' +
+      '<div class="cl-opak-dny" hidden><span class="cl-pod">Dny</span><div class="cl-dny">' + [1, 2, 3, 4, 5, 6, 7].map(function (d) {
+        return '<label><input type="checkbox" name="den" value="' + d + '"' + (d === den ? ' checked' : '') + '> ' + DNY_DLOUHE[d] + '</label>';
+      }).join('') + '</div></div>' +
+      '<label class="cl-opak-do" hidden>Opakovat do<input type="date" name="do" value="' + treninkyDo() + '"></label>' +
+      '<label>Místo<input type="text" name="misto" maxlength="80" value="' + esc(posledni.misto || 'herna ZŠ Bystřice') + '"></label>' +
+      '<label>Poznámka (nepovinné)<input type="text" name="pozn" maxlength="120" placeholder="např. vánoční turnaj ve čtyřhře"></label>' +
+      '<p class="cl-pod cl-opak-nahled" style="margin:0 0 10px"></p>' +
+      '<div class="cl-akce"><button type="submit" class="btn btn--sm">Vytvořit trénink</button><button type="button" class="btn btn--sm btn--ghost" data-novy-zavrit>Zrušit</button></div></form>';
+  }
+
+  function seznamTreninku() {
+    if (D.treninkyChybi) return '<p class="cl-prazdne">Tréninky ještě nejsou připravené — správce webu musí v Supabase spustit migraci 08.</p>';
+    var t = udalosti().filter(function (u) { return u.druh === 'trenink'; });
+    var html = '';
+    if (ridiKlub()) {
+      html += ui.novyTrenink ? formularTreninku()
+        : '<div class="cl-akce" style="margin:-4px 0 14px"><button type="button" class="btn btn--sm" data-novy-trenink>+ Nový trénink</button></div>';
+    }
+    html += kalendar();
+    html += '<h3 class="cl-h">Nejbližší tréninky</h3>' + (t.length ? t.slice(0, ui.vsechnyTreninky ? 999 : 6).map(function (u) { return karta(u); }).join('') +
+      (t.length > 6 && !ui.vsechnyTreninky ? '<div class="cl-akce" style="justify-content:center"><button type="button" class="btn btn--sm btn--ghost" data-vsechny-treninky>Zobrazit všech ' + t.length + '</button></div>' : '')
+      : '<p class="cl-prazdne">Žádný trénink v plánu' + (ridiKlub() ? ' — vytvoř ho tlačítkem „+ Nový trénink“ nebo klepnutím na den v kalendáři.' : ' (třeba je pauza).') + '</p>');
+    return html;
   }
 
   function seznamAnket() {
@@ -347,6 +427,20 @@
       ((ridim || (u.druh === 'trenink' && ridiKlub())) && skup.nic.length + skup.bez.length
         ? '<div class="cl-akce"><button type="button" class="btn btn--sm btn--ghost" data-pripomenout="' + esc(u.id) + '">🔔 Připomenout ve WhatsAppu</button></div>' : '') +
       '</div>';
+    if (u.druh === 'trenink' && ridiKlub()) {
+      var tr = D.treninky.filter(function (x) { return x.id === u.tid; })[0] || {};
+      var vSerii = u.serie ? D.treninky.filter(function (x) { return x.serie === u.serie && x.datum >= u.datum; }).length : 0;
+      html += '<h3 class="cl-h">Upravit trénink</h3><form class="cl-karta cl-form" id="upravit-trenink">' +
+        '<div class="cl-clen__radky"><label>Datum<input type="date" name="datum" required value="' + u.datum + '"></label>' +
+        '<label>Od<input type="time" name="od" required step="900" value="' + esc(u.cas) + '"></label>' +
+        '<label>Do<input type="time" name="dok" step="900" value="' + esc(u.casDo) + '"></label></div>' +
+        '<label>Místo<input type="text" name="misto" maxlength="80" value="' + esc(tr.misto || '') + '"></label>' +
+        '<label>Poznámka<input type="text" name="pozn" maxlength="120" value="' + esc(tr.pozn || '') + '"></label>' +
+        '<div class="cl-akce"><button type="submit" class="btn btn--sm">Uložit</button>' +
+        '<button type="button" class="btn btn--sm btn--ghost" data-smazat-trenink="' + u.tid + '">Smazat tento trénink</button>' +
+        (vSerii > 1 ? '<button type="button" class="btn btn--sm btn--ghost" data-smazat-serii="' + u.tid + '">Smazat tento a dalších ' + (vSerii - 1) + ' v sérii</button>' : '') +
+        '</div><p class="cl-pod" style="margin:10px 0 0">Na pauzu stačí smazat zbytek série — po pauze vytvoř nové tréninky.</p></form>';
+    }
     if (u.druh !== 'zapas') return html;
 
     if (ridim) {
@@ -393,7 +487,6 @@
     var admin = maRoli(ja, 'admin'), odkaz = odkazPozvanky();
     var cekaji = D.clenove.filter(function (c) { return !c.schvaleno; });
     var schvaleni = D.clenove.filter(function (c) { return c.schvaleno; }).sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, 'cs'); });
-    var rozvrh = D.nastaveni.treninky || { dny: [], cas: '18:00', misto: '' };
     // přehled registrací: kolik hráčů oddílu už má účet a kdo ještě chybí
     var sUctem = {};
     D.clenove.forEach(function (c) { if (c.hrac_id) sUctem[c.hrac_id] = c.schvaleno ? 'ok' : 'ceka'; });
@@ -430,13 +523,6 @@
         return '<option value="' + c.user_id + '"' + (kap && kap.user_id === c.user_id ? ' selected' : '') + '>' + esc(jmenoHezky(c.jmeno)) + '</option>';
       }).join('') + '</select></label>';
     }).join('') + '<p class="cl-pod" style="margin:0">Na výběr jsou členové s účtem, kteří jsou na soupisce týmu.</p></div>';
-
-    html += '<h3 class="cl-h">Rozvrh tréninků</h3><form class="cl-karta cl-form" id="rozvrh"><span class="cl-pod">Dny</span><div class="cl-dny">' +
-      [1, 2, 3, 4, 5, 6, 7].map(function (d) {
-        return '<label><input type="checkbox" name="den" value="' + d + '"' + ((rozvrh.dny || []).indexOf(d) >= 0 ? ' checked' : '') + '> ' + DNY_DLOUHE[d] + '</label>';
-      }).join('') + '</div><div class="cl-clen__radky"><label>Začátek<input type="time" name="cas" value="' + esc(rozvrh.cas || '18:00') + '" step="900" required></label>' +
-      '<label>Místo<input type="text" name="misto" maxlength="60" value="' + esc(rozvrh.misto || '') + '"></label></div>' +
-      '<div class="cl-akce"><button type="submit" class="btn btn--sm">Uložit rozvrh</button></div></form>';
 
     var chybi = soupiskyRozdil();
     html += '<h3 class="cl-h">Členové (' + schvaleni.length + ')</h3>' +
@@ -562,6 +648,7 @@
       : { prehled: prehled, zapasy: seznamZapasu, treninky: seznamTreninku, ankety: seznamAnket, clenove: clenove, profil: profil }[ui.pohled]();
     $app.innerHTML = '<div class="cl-hlava"><h1>Ahoj, ' + esc(String(ja.jmeno).split(' ').slice(-1)[0]) + ' 👋</h1>' +
       '<span class="tag">' + esc(popisRole(ja)) + (mojeTymy().length ? ' · ' + mojeTymy().join(', ') : '') + '</span></div>' + taby() + obsah;
+    var nf = document.getElementById('novy-trenink'); if (nf) aktualizujNovyTrenink(nf);
   }
 
   // ---------- přihlášení, registrace, čekání ----------
@@ -698,10 +785,26 @@
       return;
     }
     if (d.zrusit || d.obnovit) {
-      var datum = d.zrusit || d.obnovit, pozn = '';
-      if (d.zrusit) { pozn = prompt('Důvod zrušení (uvidí členové, nepovinné):', '') ; if (pozn === null) return; }
-      sb.from('treninky_zmeny').upsert({ datum: datum, zruseno: !!d.zrusit, pozn: pozn || null }, { onConflict: 'datum' }).then(ok)
+      var tid = d.zrusit || d.obnovit, zmena = { zruseno: !!d.zrusit };
+      if (d.zrusit) { var pozn = prompt('Důvod zrušení (uvidí členové, nepovinné):', ''); if (pozn === null) return; zmena.pozn = pozn || null; }
+      sb.from('treninky').update(zmena).eq('id', tid).then(ok)
         .then(function () { hlaska(d.zrusit ? 'Trénink zrušen' : 'Trénink obnoven'); return obnov(); }).catch(chyba);
+      return;
+    }
+    if (d.mesic) { ui.mesic = d.mesic; vykresli(); return; }
+    if ('novyTrenink' in d || d.novyDen) {
+      ui.novyTrenink = true; ui.novyDatum = d.novyDen || null; vykresli();
+      var nf = document.getElementById('novy-trenink'); if (nf) { aktualizujNovyTrenink(nf); nf.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      return;
+    }
+    if ('novyZavrit' in d) { ui.novyTrenink = false; ui.novyDatum = null; vykresli(); return; }
+    if ('vsechnyTreninky' in d) { ui.vsechnyTreninky = true; vykresli(); return; }
+    if (d.smazatTrenink || d.smazatSerii) {
+      var tr = D.treninky.filter(function (x) { return x.id === (d.smazatTrenink || d.smazatSerii); })[0];
+      var q = sb.from('treninky').delete();
+      if (d.smazatSerii) { if (!confirm('Smazat tento trénink i všechny další v sérii (od ' + hezkyDen(tr.datum) + ')?')) return; q = q.eq('serie', tr.serie).gte('datum', tr.datum); }
+      else { if (!confirm('Smazat trénink ' + hezkyDen(tr.datum) + '?')) return; q = q.eq('id', tr.id); }
+      q.then(ok).then(function () { hlaska('Smazáno'); ui.detail = null; ui.pohled = 'treninky'; return obnov(); }).catch(chyba);
       return;
     }
     if (d.zpetTermin) {
@@ -764,8 +867,12 @@
   function sdilet(text) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); }
 
   // ---------- události: změny a formuláře ----------
+  $app.addEventListener('input', function (e) {
+    if (e.target.form && e.target.form.id === 'novy-trenink') aktualizujNovyTrenink(e.target.form);
+  });
   $app.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset || {};
+    if (t.form && t.form.id === 'novy-trenink') { aktualizujNovyTrenink(t.form); return; }
     if (t.name === 'hrac' && t.tagName === 'SELECT') {   // „Nejsem v seznamu“ → pole na jméno
       var f = t.form, l = f && f.querySelector('.cl-jine-jmeno'), jine = t.value === '-';
       if (l) { l.hidden = !jine; f.jmeno.required = jine; }
@@ -898,6 +1005,25 @@
         .then(ok).then(function () { hlaska('Sestava potvrzena ✓'); return obnov(); }).catch(chyba);
       return;
     }
+    if (f.id === 'novy-trenink') {
+      var terminy = terminyZFormulare(f);
+      if (!terminy.length) return hlaska('Vyber datum');
+      var serie = terminy.length > 1 ? (window.crypto && crypto.randomUUID ? crypto.randomUUID() : null) : null;
+      var radky = terminy.map(function (dt) {
+        return { datum: dt, cas_od: f.od.value, cas_do: f.dok.value || null, misto: f.misto.value.trim() || null, pozn: f.pozn.value.trim() || null, serie: serie };
+      });
+      sb.from('treninky').insert(radky).then(ok).then(function () {
+        hlaska(radky.length > 1 ? 'Vytvořeno ' + radky.length + ' tréninků' : 'Trénink vytvořen');
+        ui.novyTrenink = false; ui.novyDatum = null; ui.mesic = terminy[0].slice(0, 7); return obnov();
+      }).catch(function (err) { /treninky|schema cache/i.test(String(err && err.message)) ? hlaska('Chybí migrace 08 v Supabase') : chyba(err); });
+      return;
+    }
+    if (f.id === 'upravit-trenink') {
+      var uu = udalost(ui.detail);
+      sb.from('treninky').update({ datum: f.datum.value, cas_od: f.od.value, cas_do: f.dok.value || null, misto: f.misto.value.trim() || null, pozn: f.pozn.value.trim() || null })
+        .eq('id', uu.tid).then(ok).then(function () { hlaska('Trénink upraven'); ui.detail = 't:' + uu.tid; return obnov(); }).catch(chyba);
+      return;
+    }
     if (f.id === 'nova-anketa') {
       var moz = f.moznosti.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
       if (moz.length < 2 || moz.length > 8) return hlaska('Zadejte 2 až 8 možností (každou na nový řádek)');
@@ -905,11 +1031,6 @@
         uzavre: f.uzavre.value ? new Date(f.uzavre.value + 'T23:59:00').toISOString() : null, autor: user.id })
         .then(ok).then(function () { hlaska('Anketa zveřejněna'); return obnov(); }).catch(chyba);
       return;
-    }
-    if (f.id === 'rozvrh') {
-      var dny = Array.prototype.filter.call(f.querySelectorAll('[name=den]'), function (x) { return x.checked; }).map(function (x) { return +x.value; });
-      sb.from('nastaveni').upsert({ klic: 'treninky', hodnota: { dny: dny, cas: f.cas.value, misto: f.misto.value.trim() } }, { onConflict: 'klic' })
-        .then(ok).then(function () { hlaska('Rozvrh uložen'); return obnov(); }).catch(chyba);
     }
   });
 
@@ -923,7 +1044,7 @@
   function rozdelanaPrace() {
     var a = document.activeElement;
     if (a && $app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
-    if ($app.querySelector('details[open]')) return true;
+    if ($app.querySelector('details[open]') || $app.querySelector('#novy-trenink')) return true;
     return Array.prototype.some.call($app.querySelectorAll('input[type=text], input[type=date], textarea'), function (x) { return x.value && x.value !== x.defaultValue; });
   }
   function obnovaNaPozadi() {

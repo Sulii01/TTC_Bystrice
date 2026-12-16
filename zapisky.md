@@ -433,6 +433,11 @@ e-mailového serveru pošle jen pár za hodinu).
 - *Admin* — všechno; jen admin může roli admin dát nebo odebrat.
 - Bez role = člen. Kapitán se nastavuje u týmu (Kapitáni týmů).
 
+**Tréninky** (Interní → Tréninky, smí správce a admin): kalendář po měsících (žlutě tréninky, šedě zrušené).
+„+ Nový trénink“ nebo klepnutí na volný den: datum, od–do, opakování (neopakuje se / týdně / každé 2 týdny /
+vybrané dny) až do zvoleného data, místo, poznámka. Klepnutím na trénink: upravit, zrušit, smazat jeden,
+nebo smazat zbytek série (pauza). Potřebuje migraci 08.
+
 **Jednorázově:** v Supabase spustit `supabase/migrace-06-role-a-fotky.sql` (SQL Editor → Run).
 Bez ní nejde uložit aktualitu s více fotkami.
 

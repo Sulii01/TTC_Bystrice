@@ -1148,3 +1148,27 @@ i.cl-avatar{ font-style: normal; }
   display: grid; place-items: center; color: var(--yellow); font-weight: 700; font-size: 1.6rem; text-transform: uppercase;
   border: 2px solid var(--yellow); }
 .cl-wa__lide i{ background-size: cover; background-position: center; }
+
+/* tréninky: kalendář a nový trénink */
+.cl-termin__cas small{ font-size: .55em; color: var(--grey); margin-left: 4px; }
+.cl-kal{ padding: 14px; }
+.cl-kal__hlava{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cl-kal__hlava strong{ font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .06em; font-size: 1.05rem; }
+.cl-kal__sipka{ width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--card-border); background: none; color: var(--yellow);
+  font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.cl-kal__sipka:hover{ border-color: var(--yellow); }
+.cl-kal__mrizka{ display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cl-kal__mrizka b{ font-size: .72rem; color: var(--grey); font-weight: 600; padding: 4px 0; }
+.cl-kal__den{ aspect-ratio: 1; max-height: 52px; border: 0; border-radius: 10px; background: #0b0b0b; color: var(--white); font: inherit;
+  font-size: .9rem; cursor: pointer; }
+.cl-kal__den:disabled{ cursor: default; }
+.cl-kal__den:not(:disabled):hover{ outline: 1px solid var(--yellow); }
+.cl-kal__den.is-minule{ opacity: .4; }
+.cl-kal__den.is-dnes{ box-shadow: inset 0 0 0 1.5px var(--grey); }
+.cl-kal__den.is-trenink{ background: var(--yellow); color: var(--black); font-weight: 700; }
+.cl-kal__den.is-zruseno{ background: #2a2a2a; color: var(--grey); text-decoration: line-through; }
+.cl-kal__den.is-vybrany{ outline: 2px solid var(--yellow); }
+.cl-kal__legenda{ margin: 10px 0 0; font-size: .78rem; color: var(--grey); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cl-kal__legenda span{ display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
+.cl-kal__legenda span.is-trenink{ background: var(--yellow); }
+.cl-kal__legenda span.is-zruseno{ background: #2a2a2a; margin-left: 8px; }
