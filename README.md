@@ -23,7 +23,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
   pracovní větev `claude/nice-volta-gaw8ow` se jen srovná s `main` a pushne. Web se nasadí z `main` za 1–3 min.
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně **`v=37`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
+  (aktuálně **`v=38`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
 - **Ověřování před nasazením:** Chromium přes Playwright (`/opt/pw-browsers/chromium`), šířka 1280 i 390 px,
   žádné chyby v konzoli, žádné vodorovné přetékání (`scrollWidth`). Na STIS ani Supabase se z vývojového
   prostředí **nedostaneme** (proxy je blokuje) → Supabase se nahrazuje zkušební náhradou (Playwright `route`,
@@ -40,7 +40,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
 - **Změny databáze** = nový soubor `supabase/migrace-NN-….sql` (idempotentní, jde spustit znovu) + doplnit
   ho na konec `supabase/schema.sql`. Uživatel ho spustí v Supabase (SQL Editor → New query → Run).
   Kód musí bez migrace aspoň srozumitelně hlásit „chybí migrace NN“, ne spadnout.
-  **Spuštěné migrace: 01–10 (všechny).**
+  **Spuštěné migrace: 01–10; migrace 11 čeká na spuštění.**
 
 ---
 
@@ -71,7 +71,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
 | `data/zapasy.json` | všechny zápasy týmů z rozpisů pro Interní (klíč `B-13` = tým + kolo, `misto` z dřívějších zápisů soupeře) |
 | `data/stis-potreba.json` | seznam stránek STIS k nahrání (generuje skript) |
 | `data/stis-vzor/adresar-*.html` | (až budou nahrané) surové stránky „Adresář soutěže“ jako vzor pro budoucí parser kontaktů |
-| `supabase/` | `schema.sql` (vše) + migrace 01–10, viz níže |
+| `supabase/` | `schema.sql` (vše) + migrace 01–11, viz níže |
 | `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy v `tisk/qr/` |
 | `images/` | `Logo.png`, `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů ručně, `ID.jpg`) |
 | `.github/workflows/` | `aktualizovat-data.yml` (po nahrání + každou hodinu + pondělní kontrola), `supabase-probuzeni.yml` (každé 3 dny) |
@@ -127,9 +127,10 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 | 08 | `treninky` (každý termín zvlášť, `serie` pro opakované) |
 | 09 | `je_clen()` = schválený **a** (hráč ze soupisky **nebo** správce/admin); jméno po schválení přiřadí jen správce |
 | 10 | `obsah_webu` (upravitelné texty, klíč `prijdte`) — čte každý, píše správce/admin |
+| 11 | `smi_interni()`: schválený člen mimo soupisky (bez role editor) vidí a odpovídá na **tréninky** a **ankety pro celý klub** (+ profilovka); zápasy, soupisky, sestavy a týmové ankety dál jen `je_clen()` |
 
 **Klíčové funkce v databázi:** `ma_roli(r)`, `ridi_klub()` (správce/admin), `je_clen()`, `moje_tymy()`,
-`je_kapitan(t)`, `vidi_tym(t)`, `ridi_tym(t)`, `moje_role()` ('admin' pro admina i správce, 'editor', jinak záloha
+`smi_interni()`, `je_kapitan(t)`, `vidi_tym(t)` (null = celý klub → `smi_interni()`), `ridi_tym(t)`, `moje_role()` ('admin' pro admina i správce, 'editor', jinak záloha
 `role_uzivatelu`), trigger `hlidat_roli_admin` (roli admin mění jen admin).
 - Bezplatný projekt se po 7 dnech bez aktivity uspí → `supabase-probuzeni.yml` se připojí každé 3 dny.
 - Fotky se před nahráním zmenšují v prohlížeči (aktuality/galerie max. 1600 px, profilovky čtverec 400 px).
@@ -142,6 +143,7 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 | Kdo | Interní | Správa webu | „+ Nový příspěvek“ |
 |---|---|---|---|
 | Hráč klubu (má `hrac_id`), bez role | ✓ | ✗ | ✗ |
+| Člen mimo soupisky (registrace „Nejsem v seznamu“), bez role | jen Přehled, Tréninky, Ankety pro celý klub | ✗ | ✗ |
 | Editor (hráč klubu) | ✓ | Aktuality, Fotogalerie | ✓ |
 | Editor mimo klub (registrace „Nejsem v seznamu“) | ✗ (jen vlastní profil) | Aktuality, Fotogalerie | ✓ |
 | Správce klubu | ✓ (celý klub) | Aktuality, Fotogalerie, Informace, Členové | ✓ |
@@ -223,6 +225,7 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 20. Úvod: karta „Staňte se součástí TTC Bystřice!“ (Tomáš Bruk, předseda, +420 776 772 200) a její úprava ve
     Správě webu → Informace.
 21. Kompletní přepis README.md a nový CLAUDE.md (odkazuje na README).
+22. Členové mimo soupisky vidí v Interní Tréninky a klubové Ankety (migrace 11; `plnyClen()` / `maInterni()` / `jsemHost()` v `js/interni.js`).
 
 ---
 

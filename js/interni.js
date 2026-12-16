@@ -75,8 +75,11 @@
   // role jsou seznam (clenove.role, migrace 06); starší databáze má jednu textovou roli
   function roleList(c) { return !c ? [] : Array.isArray(c.role) ? c.role : (c.role && c.role !== 'clen' ? [c.role] : []); }
   function maRoli(c, r) { return roleList(c).indexOf(r) >= 0; }
-  // do Interní smí člen klubu = hráč ze soupisky (hrac_id), nebo správce/admin; editor mimo klub jen do Správy webu
-  function maInterni(c) { return !!c && !!c.schvaleno && (!!c.hrac_id || maRoli(c, 'spravce') || maRoli(c, 'admin')); }
+  // celé Interní: hráč ze soupisky (hrac_id), nebo správce/admin
+  function plnyClen(c) { return !!c && !!c.schvaleno && (!!c.hrac_id || maRoli(c, 'spravce') || maRoli(c, 'admin')); }
+  // do Interní smí i člen mimo soupisky (jen Tréninky a Ankety, migrace 11); editor mimo klub jen do Správy webu
+  function maInterni(c) { return plnyClen(c) || (!!c && !!c.schvaleno && !maRoli(c, 'editor')); }
+  function jsemHost() { return maInterni(ja) && !plnyClen(ja); }
   function ridiKlub() { return !!ja && (maRoli(ja, 'spravce') || maRoli(ja, 'admin')); }
   function mojeTymy() {
     if (!ja || !ja.hrac_id) return [];
@@ -163,7 +166,7 @@
   }
   // kdo má na událost odpovídat: soupiska týmu (zápas) / všichni schválení členové (trénink)
   function pozvani(u) {
-    if (u.druh === 'trenink') return D.clenove.filter(function (c) { return c.schvaleno; }).map(function (c) { return { jmeno: c.jmeno, uid: c.user_id }; });
+    if (u.druh === 'trenink') return D.clenove.filter(maInterni).map(function (c) { return { jmeno: c.jmeno, uid: c.user_id }; });
     return D.soupisky.filter(function (s) { return s.tym === u.tym; }).map(function (s) {
       var c = clenHrace(s.hrac_id); return { jmeno: c ? c.jmeno : s.jmeno, uid: c ? c.user_id : null };
     });
@@ -258,6 +261,7 @@
   function taby() {
     var n = cekajici();
     var t = [['prehled', 'Přehled' + (n ? '<span class="cl-badge">' + n + '</span>' : '')], ['zapasy', 'Zápasy'], ['treninky', 'Tréninky'], ['ankety', 'Ankety']];
+    if (jsemHost()) t.splice(1, 1);   // člen mimo soupisky: bez zápasů
     return '<div class="cl-taby">' + t.map(function (x) {
       return '<button type="button" data-pohled="' + x[0] + '"' + (ui.pohled === x[0] && !ui.detail ? ' class="is-active"' : '') + '>' + x[1] + '</button>';
     }).join('') + '</div>';
@@ -275,6 +279,10 @@
     var slovo = { ano: '✓ ano', mozna: '? možná', ne: '✗ ne' };
     var html = '';
     if (!ja.hrac_id && ridiKlub()) html += propojeni();
+    if (jsemHost()) {
+      html += '<div class="cl-karta"><p class="cl-pod" style="margin:0">Nejsi na soupisce žádného týmu, proto vidíš jen <b style="color:var(--white)">tréninky</b> a <b style="color:var(--white)">ankety pro celý klub</b>.' +
+        (D.clenove.length < 2 ? ' <br>⚠ Správce webu ještě musí v Supabase spustit migraci 11 — do té doby tu nic neuvidíš.' : '') + '</p></div>';
+    }
     html += '<h3 class="cl-h">Čeká na tvou odpověď — příštích ' + PREHLED_DNI + ' dní (' + (ceka.length + ankety.length) + ')</h3>' +
       (ceka.length + ankety.length ? ceka.slice(0, 5).map(function (u) { return karta(u); }).join('') + ankety.map(kartaAnkety).join('') +
         (ceka.length > 5 ? '<p class="cl-pod">…a dalších ' + (ceka.length - 5) + ' v záložkách Zápasy a Tréninky.</p>' : '')
@@ -543,7 +551,8 @@
               (maRoli(c, r[0]) ? ' checked' : '') + (zamek ? ' disabled' : '') + '> ' + r[1] + '</label>';
           }).join('') + '</div>' +
           (ja_sam ? '<p class="cl-pod" style="margin:6px 0 0">Své role si změnit nemůžete (aby se nikdo omylem nezamkl).</p>' : '') +
-          '<div class="cl-clen__tymy">Na soupisce: <b>' + (t.length ? t.join(' · ') : '—') + '</b></div>' +
+          '<div class="cl-clen__tymy">Na soupisce: <b>' + (t.length ? t.join(' · ') : '—') + '</b>' +
+          (plnyClen(c) ? '' : maInterni(c) ? ' <small>(v Interní vidí jen tréninky a ankety)</small>' : ' <small>(editor mimo klub — jen Správa webu)</small>') + '</div>' +
           (zamceno ? '' : '<div class="cl-akce"><button type="button" class="btn btn--sm btn--nebezpeci" data-odebrat="' + c.user_id + '">✕ Odebrat z Interní</button></div>') + '</div>';
       }).join('');
     // role a kapitáni se ukládají až tlačítkem (lišta se ukáže při první změně)
@@ -674,7 +683,7 @@
       $app.innerHTML = '<div class="cl-akce" style="margin:0 0 10px"><a class="btn btn--sm btn--ghost" href="sprava.html">← Správa webu</a></div>' + profil();
       return;
     }
-    if (ui.pohled === 'clenove') ui.pohled = 'prehled';
+    if (ui.pohled === 'clenove' || (ui.pohled === 'zapasy' && jsemHost())) ui.pohled = 'prehled';
     var obsah = ui.detail ? detail(udalost(ui.detail))
       : { prehled: prehled, zapasy: seznamZapasu, treninky: seznamTreninku, ankety: seznamAnket, clenove: clenove, profil: profil }[ui.pohled]();
     $app.innerHTML = '<div class="cl-hlava"><h1>Ahoj, ' + esc(String(ja.jmeno).split(' ').slice(-1)[0]) + ' 👋</h1>' +

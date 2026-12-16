@@ -20,8 +20,8 @@
       zobraz($('nav-sprava'), obsah || role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0);
       zobraz($('nav-odhlasit'), true);
       zobraz($('nav-profil'), true);
-      // do Interní jen člen klubu (hráč ze soupisky) nebo správce/admin — editor mimo klub ne
-      zobraz($('nav-interni'), !!c.schvaleno && (!!c.hrac_id || role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0));
+      // do Interní hráč ze soupisky, správce/admin i člen mimo soupisky (tréninky, ankety) — editor mimo klub ne
+      zobraz($('nav-interni'), !!c.schvaleno && (!!c.hrac_id || role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0 || role.indexOf('editor') < 0));
       // kolik lidí čeká na schválení (jen správce/admin; ostatním databáze nic nevrátí)
       if (role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0) {
         sb.from('clenove').select('user_id', { count: 'exact', head: true }).eq('schvaleno', false).then(function (r) {

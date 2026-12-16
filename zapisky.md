@@ -432,7 +432,9 @@ e-mailového serveru pošle jen pár za hodinu).
 - *Správce klubu* — celý klub v Interní, členové, a také aktuality a fotogalerie.
 - *Admin* — všechno včetně Dat ze STIS; jen admin může roli admin dát nebo odebrat.
 - Bez role = člen. Kapitán se nastavuje u týmu (Kapitáni týmů).
-- **Do Interní** smí jen hráči klubu (při registraci vybrali své jméno ze soupisky) a správci/admini.
+- **Do Interní** smí celé jen hráči klubu (při registraci vybrali své jméno ze soupisky) a správci/admini.
+  **Člen mimo soupisky** (registruje se jako „Nejsem v seznamu“, bez role) vidí v Interní jen **Tréninky**
+  a **Ankety pro celý klub** — může odpovídat i hlasovat (potřebuje migraci 11).
   **Editor mimo klub** (registruje se jako „Nejsem v seznamu“, pak mu zaškrtnete Editor) chodí jen do
   Správy webu: přidává aktuality a fotky, Interní nevidí (potřebuje migraci 09).
 
