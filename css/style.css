@@ -1179,3 +1179,14 @@ i.cl-avatar{ font-style: normal; }
   box-shadow: 0 10px 30px rgba(0,0,0,.6); }
 .cl-ulozit[hidden]{ display: none; }
 .cl-ulozit span{ margin-right: auto; font-weight: 600; color: var(--yellow); }
+
+/* nebezpečné akce (odebrání člena) a potvrzovací okno */
+.btn--nebezpeci{ background: transparent; color: var(--danger); border-color: var(--danger); }
+.btn--nebezpeci:hover{ background: var(--danger); color: var(--white); }
+.btn--nebezpeci-plne{ background: var(--danger); color: var(--white); border-color: var(--danger); }
+.btn--nebezpeci-plne:hover{ background: #e04444; color: var(--white); }
+.cl-modal{ position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.72); display: grid; place-items: center; padding: 16px; }
+.cl-modal__okno{ width: min(440px, 100%); background: var(--card); border: 1px solid var(--danger); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow); }
+.cl-modal__okno .cl-nadpis{ font-size: 1.15rem; margin-bottom: 8px; }
+.cl-modal__okno b{ color: var(--white); }

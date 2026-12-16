@@ -513,7 +513,7 @@
         '<span class="tag">' + (c.hrac_id ? (t.length ? 'soupiska ' + t.join(', ') : 'mimo soupisky') : 'není v seznamu hráčů') + '</span></div>' +
         '<p class="cl-pod" style="margin:0">Zaregistrován(a) ' + new Date(c.vytvoreno).toLocaleString('cs-CZ') + '. Zkontrolujte, že je to opravdu člen klubu.</p>' +
         '<div class="cl-akce"><button type="button" class="btn btn--sm" data-schvalit="' + c.user_id + '">Schválit</button>' +
-        '<button type="button" class="btn btn--sm btn--ghost" data-odebrat="' + c.user_id + '">Zamítnout</button></div></div>';
+        '<button type="button" class="btn btn--sm btn--nebezpeci" data-odebrat="' + c.user_id + '" data-zamitnout>Zamítnout</button></div></div>';
     }).join('') : '<p class="cl-prazdne">Nikdo nečeká.</p>');
 
     html += '<h3 class="cl-h">Kapitáni týmů</h3><div class="cl-karta cl-form">' + TYMY.map(function (t) {
@@ -542,7 +542,7 @@
           }).join('') + '</div>' +
           (ja_sam ? '<p class="cl-pod" style="margin:6px 0 0">Své role si změnit nemůžete (aby se nikdo omylem nezamkl).</p>' : '') +
           '<div class="cl-clen__tymy">Na soupisce: <b>' + (t.length ? t.join(' · ') : '—') + '</b></div>' +
-          (zamceno ? '' : '<div class="cl-akce"><button type="button" class="cl-odkaz" data-odebrat="' + c.user_id + '">Odebrat z Interní</button></div>') + '</div>';
+          (zamceno ? '' : '<div class="cl-akce"><button type="button" class="btn btn--sm btn--nebezpeci" data-odebrat="' + c.user_id + '">✕ Odebrat z Interní</button></div>') + '</div>';
       }).join('');
     // role a kapitáni se ukládají až tlačítkem (lišta se ukáže při první změně)
     html += '<div class="cl-ulozit" id="ulozit-clenove" hidden><span id="ulozit-pocet">Neuložené změny</span>' +
@@ -895,9 +895,14 @@
       return;
     }
     if (d.odebrat) {
-      var c = clen(d.odebrat);
-      if (!confirm('Odebrat ' + (c ? jmenoHezky(c.jmeno) : 'člena') + ' z Interní? Smažou se i jeho odpovědi a hlasy.')) return;
-      sb.from('clenove').delete().eq('user_id', d.odebrat).then(ok).then(function () { hlaska('Odebráno'); return obnov(); }).catch(chyba);
+      var c = clen(d.odebrat), kdo = c ? jmenoHezky(c.jmeno) : 'člena', zamitnout = 'zamitnout' in d;
+      potvrdit(zamitnout ? 'Zamítnout registraci?' : 'Odebrat člena z Interní?',
+        zamitnout ? '<b>' + esc(kdo) + '</b> se do Interní nedostane. Pokud to byl omyl, může se zaregistrovat znovu přes odkaz.'
+          : '<b>' + esc(kdo) + '</b> přijde o přístup do Interní. Smažou se i jeho odpovědi na zápasy a tréninky a hlasy v anketách. Vrátit se může jen novou registrací.',
+        zamitnout ? 'Zamítnout' : 'Odebrat').then(function (ano) {
+        if (!ano) return;
+        sb.from('clenove').delete().eq('user_id', d.odebrat).then(ok).then(function () { hlaska(zamitnout ? 'Registrace zamítnuta' : 'Člen odebrán'); return obnov(); }).catch(chyba);
+      });
       return;
     }
     if ('syncSoupisky' in d) {
@@ -911,6 +916,26 @@
     }
   });
 
+  // potvrzovací okno ve vzhledu webu (místo prohlížečového confirm); vrací Promise<true/false>
+  function potvrdit(nadpis, text, tlacitko) {
+    return new Promise(function (hotovo) {
+      var o = document.createElement('div');
+      o.className = 'cl-modal';
+      o.innerHTML = '<div class="cl-modal__okno" role="dialog" aria-modal="true" aria-labelledby="cl-modal-nadpis">' +
+        '<p class="cl-nadpis" id="cl-modal-nadpis">' + esc(nadpis) + '</p><p class="cl-pod">' + text + '</p>' +
+        '<div class="cl-akce" style="justify-content:flex-end"><button type="button" class="btn btn--sm btn--ghost" data-m="0">Zrušit</button>' +
+        '<button type="button" class="btn btn--sm btn--nebezpeci-plne" data-m="1">' + esc(tlacitko) + '</button></div></div>';
+      function konec(v) { document.removeEventListener('keydown', klavesa); o.remove(); hotovo(v); }
+      function klavesa(e) { if (e.key === 'Escape') konec(false); }
+      o.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-m]');
+        if (b) konec(b.getAttribute('data-m') === '1'); else if (e.target === o) konec(false);
+      });
+      document.addEventListener('keydown', klavesa);
+      document.body.appendChild(o);
+      o.querySelector('[data-m="0"]').focus();
+    });
+  }
   function sdilet(text) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); }
 
   // ---------- události: změny a formuláře ----------
