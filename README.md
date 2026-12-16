@@ -62,6 +62,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–13).
 | `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy (SVG/PNG/EPS) v `tisk/qr/` |
 | `images/` | `Logo.png` (průhledné), `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů, ručně) |
 | `.github/workflows/` | `aktualizovat-data.yml` (každou hodinu), `supabase-probuzeni.yml` (každé 3 dny) |
+| `clenove-ukazka.html` + `js/clenove-ukazka.js` | **klikací ukázka** členské sekce (ankety na zápasy/tréninky, sestavy) — jen návrh, vymyšlená data, nic neukládá, není v menu |
 | `zapisky.md` | podrobný návod pro správce webu |
 
 Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!-- DATA:XXX:END -->` —
