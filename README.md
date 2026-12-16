@@ -17,8 +17,8 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
 
 - **Jazyk:** web, texty, komentáře v kódu, commity i PR **česky**. S uživatelem komunikovat česky,
   srozumitelně (není programátor), s konkrétními kroky klikání.
-- **Postup změn:** vývoj ve větvi `claude/nice-volta-gaw8ow` → PR do `main` → sloučit **squash**
-  (aby se do historie `main` nedostaly dočasné/průzkumné commity). Web se nasadí z `main` (GitHub Pages, 1–3 min).
+- **Postup změn:** dokud web není v plném provozu, změny jdou **rovnou do `main`** (bez PR — přání uživatele 12/2026).
+  Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
   (aktuálně `v=21`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
