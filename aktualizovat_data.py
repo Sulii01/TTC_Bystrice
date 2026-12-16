@@ -617,6 +617,41 @@ def uloz_potrebne_stranky(hraci, zapisy):
         save(path, text)
 
 
+def zapasy_z_rozpisu(html, tym):
+    # Zápasy týmu z rozpisu, který je na stránce týmu (mezi značkami ROZPIS) — pro členskou
+    # sekci (clenove.html). Klíč „B-13“ = tým + kolo (nezmění se ani po přeložení zápasu).
+    m = re.search(r"<!-- DATA:ROZPIS:START -->(.*?)<!-- DATA:ROZPIS:END -->", html, re.S)
+    if not m:
+        return []
+    zapasy = []
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", m.group(1), re.S):
+        tds = re.findall(r"<td>(.*?)</td>", row, re.S)
+        if len(tds) < 5:
+            continue
+        kolo, datum, domaci, hoste = (_cell_text(t) for t in tds[:4])
+        d = re.search(r"(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}:\d{2}))?", datum)
+        if not kolo or not d:
+            continue
+        vysledek = _cell_text(tds[4])
+        sc = re.search(r"\d+:\d+", vysledek)
+        zid = re.search(r"zapas\.html\?id=(\d+)", tds[4])
+        zapasy.append({
+            "klic": f"{tym}-{kolo}", "tym": tym, "kolo": kolo,
+            "datum": f"{d.group(3)}-{int(d.group(2)):02d}-{int(d.group(1)):02d}", "cas": d.group(4) or "",
+            "domaci": domaci, "hoste": hoste, "doma": NAS_NAZEV in domaci,
+            "vysledek": sc.group(0) if sc else "", "zapis": zid.group(1) if zid else "",
+        })
+    return zapasy
+
+
+def uloz_zapasy(zapasy):
+    text = json.dumps(zapasy, ensure_ascii=False, indent=0)
+    path = os.path.join(ROOT, "data", "zapasy.json")
+    if (load(path) if os.path.exists(path) else None) != text:
+        save(path, text)
+        print(f"\nZápasy pro členskou sekci: {len(zapasy)} (data/zapasy.json)")
+
+
 def main():
     opener = make_opener()
     nacti_nahrane_stranky()
@@ -627,6 +662,7 @@ def main():
     zapisy = {}       # ID utkání -> {"stis_cesta": ..., "datum": ..., "tym": "A"} (odehraná utkání)
     hraci = {}        # ID hráče -> {"stis_cesta": ..., "tymy": ["A", ...]} ze všech našich soupisek
     teams_with_los_data = set()
+    vsechny_zapasy = []   # pro členskou sekci (data/zapasy.json)
 
     for team in TEAMS:
         letter, soutez, druzstvo, fname = team["letter"], team["soutez"], team["druzstvo"], team["file"]
@@ -693,6 +729,8 @@ def main():
         else:
             print("  soupiska: stránka zatím nebyla nahrána (nebo soupiska není schválená) — ponechávám beze změny")
 
+        vsechny_zapasy += zapasy_z_rozpisu(html, letter)
+
         if changed:
             save(path, html)
             print(f"  -> uloženo do {fname}")
@@ -728,6 +766,7 @@ def main():
     aktualizuj_zapisy(opener, zapisy)
     # přehled stránek k nahrání (stránka Data ze STIS v administraci)
     uloz_potrebne_stranky(hraci, zapisy)
+    uloz_zapasy(vsechny_zapasy)
 
     # index.html — výsledky posledních zápasů, nejbližší zápasy, tabulky soutěží
     index_path = os.path.join(ROOT, "index.html")

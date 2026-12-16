@@ -388,6 +388,33 @@ select vault.update_secret((select id from vault.secrets where name = 'github_to
 ```
 Když klíč vyprší nebo chybí, nic se nerozbije — data se jen zpracují až hodinovým během.
 
+## 14. Členská sekce „Pro členy“ (clenove.html)
+
+Členové tu odpovídají na zápasy a tréninky, kapitáni skládají sestavy a překládají zápasy,
+všichni hlasují v anketách. Kdo je na soupisce týmu na STIS, odpovídá na jeho zápasy.
+
+**Jednorázové nastavení (správce webu):**
+1. Supabase → SQL Editor → New query → vložit celý `supabase/migrace-05-clenska-sekce.sql` → Run.
+2. Supabase → Authentication → Sign In / Providers (příp. „Settings“) → **Allow new users to sign up: zapnout**,
+   u **Email** vypnout **Confirm email**. (Bez toho se členové nezaregistrují. Nový účet stejně nic nevidí,
+   dokud ho neschválíte.)
+3. Přihlásit se na `clenove.html` svým účtem do administrace → vybrat své jméno ze soupisky.
+4. Záložka **Členové** → Rozvrh tréninků (dny a čas) → Uložit.
+5. Tamtéž zkopírovat **Registrační odkaz** a poslat ho členům (WhatsApp).
+
+**Když se někdo zaregistruje:** v záložce Členové → „Čekají na schválení“ → zkontrolovat jméno → **Schválit**.
+Pak mu případně změnit roli (správce klubu) nebo ho vybrat jako kapitána týmu.
+
+**Role:** člen (své týmy, tréninky, ankety) · kapitán (navíc sestava, přeložení a ankety svého týmu) ·
+správce klubu (všechny týmy, tréninky, ankety, členové) · admin (totéž + jako jediný mění roli admin).
+
+**Zapomenuté heslo:** na přihlašovací stránce „Zapomenuté heslo“ (přijde e-mail; Supabase jich bez vlastního
+e-mailového serveru pošle jen pár za hodinu).
+
+**Nový registrační odkaz** (když se starý dostal ven): Členové → „Nový odkaz“. Kdo už je zaregistrovaný, tomu se nic nestane.
+
+**Soupisky** se do databáze kopírují ze STIS: když se změní, ukáže se v záložce Členové tlačítko „Aktualizovat soupisky“.
+
 ---
 
 *Tento soubor si klidně upravujte a doplňujte — je jen pro vaši (a moji budoucí)

@@ -3,12 +3,13 @@
 🌐 **Web:** https://sulii01.github.io/TTC_Bystrice/
 🔐 **Administrace:** https://sulii01.github.io/TTC_Bystrice/admin.html
 📥 **Data ze STIS (nahrávání):** https://sulii01.github.io/TTC_Bystrice/stis-import.html
+👥 **Pro členy:** https://sulii01.github.io/TTC_Bystrice/clenove.html
 📦 **Repozitář:** https://github.com/Sulii01/TTC_Bystrice
 
 Klubový web TTC Bystřice (Bystřice nad Olší, OSST Frýdek-Místek, ID oddílu na STIS `420802047`),
 4 družstva mužů A–D. Statický web na **GitHub Pages** (větev `main`), data o soutěžích ze systému
 **STIS ČAST** (stis.ping-pong.cz), aktuality/galerie/uživatelé v **Supabase**.
-Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–13).
+Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
 
 ---
 
@@ -20,7 +21,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–13).
   (aby se do historie `main` nedostaly dočasné/průzkumné commity). Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=17`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=18`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -58,10 +59,12 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–13).
 | `data/hraci/ID.json`, `index.json` | data hráčů (generuje skript) |
 | `data/zapisy/ID.json`, `index.json` | zápisy o utkání (generuje skript) |
 | `data/stis-potreba.json` | seznam stránek STIS k nahrání (generuje skript) |
-| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování) |
+| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování), 05 (členská sekce) |
 | `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy (SVG/PNG/EPS) v `tisk/qr/` |
 | `images/` | `Logo.png` (průhledné), `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů, ručně) |
 | `.github/workflows/` | `aktualizovat-data.yml` (každou hodinu), `supabase-probuzeni.yml` (každé 3 dny) |
+| `clenove.html` + `js/clenove.js` | **členská sekce**: registrace přes odkaz `?pozvanka=KÓD`, odpovědi na zápasy (z `data/zapasy.json`) a tréninky, sestavy, přeložení, ankety, správa členů (role, kapitáni, rozvrh tréninků) |
+| `data/zapasy.json` | zápasy všech týmů z rozpisu (generuje skript, klíč `B-13` = tým + kolo) |
 | `clenove-ukazka.html` + `js/clenove-ukazka.js` | **klikací ukázka** členské sekce (ankety na zápasy/tréninky, sestavy) — jen návrh, vymyšlená data, nic neukládá, není v menu |
 | `zapisky.md` | podrobný návod pro správce webu |
 
@@ -149,6 +152,20 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
 
 11. **Filtr na stránce Data ze STIS** (druh stránky, tým) a **okamžité zpracování** po nahrání (spouštěč v Supabase).
 12. **„Poslat všechno“ jedním kliknutím** (bookmarklet v2, postupné nahrání všech potřebných stránek).
+13. **Členská sekce** (`clenove.html`): účty přes registrační odkaz, ankety na zápasy a tréninky, sestavy, přeložení, ankety, role.
+
+## Členská sekce (clenove.html)
+
+- Role v tabulce `clenove`: `clen` / `spravce` / `admin` (+ `schvaleno`). Kapitán = řádek v `kapitani` (tým → user).
+  Kdo je na soupisce týmu (`soupisky`, kopie ze STIS), odpovídá na jeho zápasy; tréninky a ankety všichni.
+- Pravidla hlídá RLS (funkce `je_clen`, `ridi_klub`, `moje_tymy`, `je_kapitan`, `vidi_tym`, `ridi_tym`);
+  správce nesmí měnit roli admin (trigger `hlidat_roli_admin`). Otestováno v PostgreSQL (role, čekající, cizí tým).
+- Registrace: odkaz `clenove.html?pozvanka=KÓD` (kód v `nastaveni`), `auth.signUp` → RPC `registrovat_clena`
+  → čeká na schválení. V Supabase musí být zapnuté „Allow new users to sign up“ a vypnuté „Confirm email“.
+- Klíče událostí: zápas `z:B-13`, trénink `t:2027-01-12`. Přeložení = `zapasy_zmeny` (odpovědi starší než
+  přeložení se nepočítají), zrušení tréninku = `treninky_zmeny`, rozvrh tréninků = `nastaveni.treninky`.
+- Upozornění zatím jen přes tlačítka „Sdílet / Připomenout ve WhatsAppu“ (žádné e-maily ani push).
+- Přihlášení členů v `localStorage` (klíč `ttc-clenove`) — zůstanou přihlášení; administrace má svoje.
 
 ## Otevřené věci
 

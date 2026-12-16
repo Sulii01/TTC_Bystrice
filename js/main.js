@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Rozbalení "Týmy" v mobilním menu klikem (na desktopu funguje hover z CSS)
   document.querySelectorAll('.nav__dropdown > a').forEach(function (link) {
     link.addEventListener('click', function (e) {
-      if (window.innerWidth <= 860) {
+      if (window.innerWidth <= 1180) {
         e.preventDefault();
         link.parentElement.classList.toggle('open');
       }
