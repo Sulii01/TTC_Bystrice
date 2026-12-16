@@ -18,6 +18,12 @@
 "url": "https://stis.ping-pong.cz/soupisky/svaz-420802/rocnik-2026/soutez-6722"
 },
 {
+"klic": "adresar/6722",
+"skupina": "obcas",
+"popis": "Tým A — adresář soutěže (kontakty, herny)",
+"url": "https://stis.ping-pong.cz/adresar/svaz-420802/rocnik-2026/soutez-6722"
+},
+{
 "klic": "los/6723/66625",
 "skupina": "povinne",
 "popis": "Tým B — rozpis a výsledky",
@@ -34,6 +40,12 @@
 "skupina": "obcas",
 "popis": "Tým B — soupiska",
 "url": "https://stis.ping-pong.cz/soupisky/svaz-420802/rocnik-2026/soutez-6723"
+},
+{
+"klic": "adresar/6723",
+"skupina": "obcas",
+"popis": "Tým B — adresář soutěže (kontakty, herny)",
+"url": "https://stis.ping-pong.cz/adresar/svaz-420802/rocnik-2026/soutez-6723"
 },
 {
 "klic": "los/6726/66628",
@@ -54,6 +66,12 @@
 "url": "https://stis.ping-pong.cz/soupisky/svaz-420802/rocnik-2026/soutez-6726"
 },
 {
+"klic": "adresar/6726",
+"skupina": "obcas",
+"popis": "Tým C — adresář soutěže (kontakty, herny)",
+"url": "https://stis.ping-pong.cz/adresar/svaz-420802/rocnik-2026/soutez-6726"
+},
+{
 "klic": "los/6727/66629",
 "skupina": "povinne",
 "popis": "Tým D — rozpis a výsledky",
@@ -70,6 +88,12 @@
 "skupina": "obcas",
 "popis": "Tým D — soupiska",
 "url": "https://stis.ping-pong.cz/soupisky/svaz-420802/rocnik-2026/soutez-6727"
+},
+{
+"klic": "adresar/6727",
+"skupina": "obcas",
+"popis": "Tým D — adresář soutěže (kontakty, herny)",
+"url": "https://stis.ping-pong.cz/adresar/svaz-420802/rocnik-2026/soutez-6727"
 },
 {
 "klic": "oddil/420802047",
