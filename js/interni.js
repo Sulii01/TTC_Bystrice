@@ -100,7 +100,7 @@
   function nactiData() {
     return Promise.all([
       json('data/zapasy.json'), json('data/hraci/index.json'),
-      sb.from('clenove').select('user_id, hrac_id, jmeno, role, schvaleno, vytvoreno'),
+      sb.from('clenove').select('*'),
       sb.from('soupisky').select('hrac_id, tym, jmeno'),
       sb.from('kapitani').select('tym, user_id'),
       sb.from('odpovedi').select('udalost, tym, user_id, odpoved, zmeneno'),
@@ -175,6 +175,13 @@
     return u.doma ? my + ' – ' + u.souper : u.souper + ' – ' + my;
   }
   function inicialy(j) { var p = jmenoHezky(j).split(' '); return ((p[0] || '')[0] || '') + ((p[p.length - 1] || '')[0] || ''); }
+  // kolečko s profilovkou, jinak s iniciálami
+  function fotoClena(c) { return c && c.foto ? sb.storage.from('profily').getPublicUrl(c.foto).data.publicUrl : ''; }
+  function avatar(c, velky) {
+    var url = fotoClena(c);
+    return '<i class="' + (velky ? 'cl-avatar cl-avatar--velky' : '') + '"' + (url ? ' style="background-image:url(\'' + esc(url) + '\')"' : '') + '>' +
+      (url ? '' : esc(inicialy(c.jmeno))) + '</i>';
+  }
   function mapa(misto) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(misto); }
   // výrazný blok uprostřed karty: den, čas, kdo s kým, kde
   function termin(u) {
@@ -190,14 +197,14 @@
     var o = odpovedi(u), moje = o[user.id];
     var volby = u.druh === 'trenink' ? [['ano', 'Přijdu'], ['ne', 'Nepřijdu']] : [['ano', 'Můžu'], ['mozna', 'Možná'], ['ne', 'Nemůžu']];
     var kdo = {}; volby.forEach(function (v) { kdo[v[0]] = []; });
-    Object.keys(o).forEach(function (uid) { var c = clen(uid); if (c && kdo[o[uid]]) kdo[o[uid]].push(c.jmeno); });
+    Object.keys(o).forEach(function (uid) { var c = clen(uid); if (c && kdo[o[uid]]) kdo[o[uid]].push(c); });
     var celkem = Object.keys(o).filter(function (uid) { return kdo[o[uid]]; }).length || 1;
     return '<div class="cl-wa">' + volby.map(function (v) {
       var lide = kdo[v[0]], tag = muzu ? 'button type="button" data-odp="' + esc(u.id) + '|' + v[0] + '"' : 'div';
       return '<' + tag + ' class="cl-wa__volba' + (moje === v[0] ? ' is-moje' : '') + '">' +
         '<span class="cl-wa__radek"><span class="chk"></span><span class="cl-wa__txt">' + v[1] + '</span>' +
-        '<span class="cl-wa__lide" title="' + esc(lide.map(jmenoHezky).join(', ')) + '">' +
-        lide.slice(0, 3).map(function (j) { return '<i>' + esc(inicialy(j)) + '</i>'; }).join('') + '</span>' +
+        '<span class="cl-wa__lide" title="' + esc(lide.map(function (c) { return jmenoHezky(c.jmeno); }).join(', ')) + '">' +
+        lide.slice(0, 3).map(avatar).join('') + '</span>' +
         '<span class="cl-wa__n">' + lide.length + '</span></span>' +
         '<span class="cl-wa__bar"><span style="width:' + Math.round(lide.length / celkem * 100) + '%"></span></span></' + (muzu ? 'button' : 'div') + '>';
     }).join('') + '</div>';
@@ -474,19 +481,27 @@
   // ---------- můj profil (interni.html#profil) ----------
   function profil() {
     var kap = TYMY.filter(jsemKapitan), tymy = mojeTymy();
+    var maStatistiky = ja.hrac_id && D.hraci.some(function (h) { return h.id === ja.hrac_id; });
     var radek = function (k, v) { return '<div class="cl-radek"><span>' + k + '</span><span>' + v + '</span></div>'; };
-    return '<h3 class="cl-h">Můj profil</h3><div class="cl-karta">' +
-      radek('Jméno', esc(jmenoHezky(ja.jmeno))) +
+    return '<h3 class="cl-h">Můj profil</h3><div class="cl-karta cl-profil">' +
+      '<div class="cl-profil__hlava">' + avatar(ja, true) + '<div><p class="cl-nadpis">' + esc(jmenoHezky(ja.jmeno)) + '</p>' +
+      '<p class="cl-pod" style="margin:0">' + esc(popisRole(ja)) + (tymy.length ? ' · tým ' + tymy.join(', ') : '') + '</p>' +
+      (maStatistiky ? '<a class="btn btn--sm" style="margin-top:10px" href="hrac.html?id=' + encodeURIComponent(ja.hrac_id) + '">📊 Moje statistiky</a>' : '') +
+      '</div></div>' +
       radek('E-mail', esc(user.email || '')) +
-      radek('Role', esc(popisRole(ja))) +
       radek('Týmy (soupiska STIS)', tymy.length ? tymy.join(', ') : '—') +
       (kap.length ? radek('Kapitán', kap.join(', ')) : '') + '</div>' +
 
-      '<h3 class="cl-h">Jméno a hráč ze soupisky</h3><form class="cl-karta cl-login cl-form" id="profil-jmeno" style="max-width:none">' +
-      '<p class="cl-pod" style="margin-top:0">Podle hráče ze soupisky se ti ukazují zápasy tvých týmů.</p>' +
-      vyberJmena('hrac', ja.hrac_id || '-') +
-      '<label class="cl-jine-jmeno"' + (ja.hrac_id ? ' hidden' : '') + '>Jméno (příjmení a jméno)<input type="text" name="jmeno" maxlength="60" value="' + esc(ja.hrac_id ? '' : ja.jmeno) + '"' + (ja.hrac_id ? '' : ' required') + '></label>' +
-      '<button type="submit" class="btn btn--sm">Uložit</button><p class="cl-msg" id="msg-jmeno"></p></form>' +
+      (ja.hrac_id ? '' : '<h3 class="cl-h">Přiřadit jméno ze soupisky</h3><form class="cl-karta cl-login cl-form" id="profil-jmeno" style="max-width:none">' +
+        '<p class="cl-pod" style="margin-top:0">Pokud jsi na soupisce, vyber své jméno — ukážou se ti zápasy tvých týmů. <b>Jde to jen jednou</b>, změnu pak udělá správce.</p>' +
+        vyberJmena('hrac') + '<button type="submit" class="btn btn--sm">Přiřadit</button><p class="cl-msg" id="msg-jmeno"></p></form>') +
+
+      '<h3 class="cl-h">Profilová fotka</h3><form class="cl-karta cl-login" id="profil-foto" style="max-width:none">' +
+      '<p class="cl-pod" style="margin-top:0">Ukáže se ostatním členům u tvých odpovědí. Fotka se sama ořízne na čtverec a zmenší.</p>' +
+      '<input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/*" required>' +
+      '<div class="cl-akce"><button type="submit" class="btn btn--sm">Nahrát fotku</button>' +
+      (ja.foto ? '<button type="button" class="btn btn--sm btn--ghost" data-foto-pryc>Odebrat fotku</button>' : '') + '</div>' +
+      '<p class="cl-msg" id="msg-foto"></p></form>' +
 
       '<h3 class="cl-h">E-mail</h3><form class="cl-karta cl-login" id="profil-email" style="max-width:none">' +
       '<label>Nový e-mail<input type="email" name="email" required autocomplete="email" value="' + esc(user.email || '') + '"></label>' +
@@ -497,10 +512,22 @@
       '<h3 class="cl-h">Heslo</h3><form class="cl-karta cl-login" id="profil-heslo" style="max-width:none">' +
       '<label>Nové heslo (aspoň 8 znaků)<input type="password" name="heslo1" minlength="8" required autocomplete="new-password"></label>' +
       '<label>Nové heslo znovu<input type="password" name="heslo2" minlength="8" required autocomplete="new-password"></label>' +
-      '<button type="submit" class="btn btn--sm">Změnit heslo</button><p class="cl-msg" id="msg-heslo"></p></form>' +
-
-      '<h3 class="cl-h">Přihlášení</h3><div class="cl-karta"><p class="cl-pod" style="margin-top:0">Na tomto zařízení zůstáváš přihlášený. Když jsi se přihlásil na cizím počítači nebo jsi ztratil mobil, odhlas se všude.</p>' +
-      '<div class="cl-akce"><button type="button" class="btn btn--sm btn--ghost" data-odhlasit-vsude>Odhlásit ze všech zařízení</button></div></div>';
+      '<button type="submit" class="btn btn--sm">Změnit heslo</button><p class="cl-msg" id="msg-heslo"></p></form>';
+  }
+  // profilovka: oříznout na čtverec 400×400 a uložit jako JPEG
+  function ctverec(file) {
+    return new Promise(function (hotovo, chyba) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var n = Math.min(img.width, img.height), c = document.createElement('canvas'), S = 400;
+        c.width = c.height = S;
+        c.getContext('2d').drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, S, S);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? hotovo(b) : chyba(new Error('Fotku se nepodařilo zpracovat')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { chyba(new Error('Soubor není obrázek')); };
+      img.src = url;
+    });
   }
   function msgV(id, text, dobre) { var m = document.getElementById(id); if (m) { m.textContent = text; m.classList.toggle('is-ok', !!dobre); } }
 
@@ -581,7 +608,7 @@
   // Po přihlášení: zjistit, jestli je uživatel člen / čeká / nemá členství
   function start() {
     if (obnovaHesla) return obrazovkaNoveHeslo();
-    return sb.from('clenove').select('user_id, hrac_id, jmeno, role, schvaleno, vytvoreno').eq('user_id', user.id).maybeSingle().then(function (res) {
+    return sb.from('clenove').select('*').eq('user_id', user.id).maybeSingle().then(function (res) {
       ok(res); ja = res.data;
       if (REZIM === 'sprava' && (!ja || !ja.schvaleno)) { $app.innerHTML = '<p class="cl-prazdne">Členy spravuje správce klubu nebo admin.</p>'; return; }
       var cekaReg = null; try { cekaReg = JSON.parse(ls(KLIC_REGISTRACE) || 'null'); } catch (e) { /* nic */ }
@@ -617,15 +644,18 @@
         .catch(function (err) { msg('Nepovedlo se: ' + ((err && err.message) || err)); });
       return;
     }
+    if ('fotoPryc' in d) {
+      var st = ja.foto;
+      sb.rpc('nastavit_profilovku', { p_cesta: null }).then(ok).then(function () {
+        if (st) sb.storage.from('profily').remove([st]);
+        hlaska('Fotka odebrána'); return start();
+      }).catch(chyba);
+      return;
+    }
     if (d.pohled) {
       ui.pohled = d.pohled; ui.detail = null;
       if (location.hash) history.replaceState(null, '', location.pathname + location.search);
       vykresli(); window.scrollTo(0, 0); return;
-    }
-    if ('odhlasitVsude' in d) {
-      if (!confirm('Odhlásit tě ze všech zařízení (mobil, počítač…)?')) return;
-      sb.auth.signOut({ scope: 'global' }).then(function () { location.href = 'interni.html'; });
-      return;
     }
     if (d.detail) { ui.detail = d.detail; vykresli(); window.scrollTo(0, 0); return; }
     if (d.filtr !== undefined) { ui.filtrTym = d.filtr; vykresli(); return; }
@@ -787,6 +817,20 @@
       if (!r.jmeno) return msgV('msg-jmeno', 'Vyber své jméno, případně ho napiš.');
       registrovat(null, r).then(function () { hlaska('Uloženo ✓'); return start(); })
         .catch(function (err) { msgV('msg-jmeno', (err && err.message) || String(err)); });
+      return;
+    }
+    if (f.id === 'profil-foto') {
+      var soubor = f.foto.files[0]; if (!soubor) return;
+      var cesta = user.id + '/' + Date.now() + '.jpg', stara = ja.foto;
+      msgV('msg-foto', 'Nahrávám…', true);
+      ctverec(soubor).then(function (blob) {
+        return sb.storage.from('profily').upload(cesta, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      }).then(ok).then(function () { return sb.rpc('nastavit_profilovku', { p_cesta: cesta }).then(ok); })
+        .then(function () { if (stara) sb.storage.from('profily').remove([stara]); hlaska('Fotka uložena ✓'); return start(); })
+        .catch(function (err) {
+          var m = (err && err.message) || String(err);
+          msgV('msg-foto', /bucket|nastavit_profilovku|not found/i.test(m) ? 'Profilovky ještě nejsou zapnuté — správce webu musí spustit migraci 07.' : 'Nepovedlo se: ' + m);
+        });
       return;
     }
     if (f.id === 'profil-email') {
