@@ -544,7 +544,32 @@
           '<div class="cl-clen__tymy">Na soupisce: <b>' + (t.length ? t.join(' · ') : '—') + '</b></div>' +
           (zamceno ? '' : '<div class="cl-akce"><button type="button" class="cl-odkaz" data-odebrat="' + c.user_id + '">Odebrat z Interní</button></div>') + '</div>';
       }).join('');
+    // role a kapitáni se ukládají až tlačítkem (lišta se ukáže při první změně)
+    html += '<div class="cl-ulozit" id="ulozit-clenove" hidden><span id="ulozit-pocet">Neuložené změny</span>' +
+      '<button type="button" class="btn btn--sm btn--ghost" data-zahodit-clenove>Zrušit</button>' +
+      '<button type="button" class="btn btn--sm" data-ulozit-clenove>Uložit změny</button></div>';
     return html;
+  }
+  // rozdíly mezi formulářem Členové a databází: [{typ:'role', uid, role}] / [{typ:'kapitan', tym, uid}]
+  function zmenyClenu() {
+    var zmeny = [], videno = {};
+    $app.querySelectorAll('[data-role-clena]').forEach(function (x) {
+      var uid = x.getAttribute('data-role-clena'); if (videno[uid]) return; videno[uid] = true;
+      var nove = Array.prototype.filter.call($app.querySelectorAll('[data-role-clena="' + uid + '"]'), function (y) { return y.checked; }).map(function (y) { return y.value; });
+      var stare = roleList(clen(uid));
+      if (nove.slice().sort().join() !== stare.slice().sort().join()) zmeny.push({ typ: 'role', uid: uid, role: nove });
+    });
+    $app.querySelectorAll('[data-kapitan]').forEach(function (x) {
+      var t = x.getAttribute('data-kapitan'), k = D.kapitani.filter(function (y) { return y.tym === t; })[0];
+      if ((k ? k.user_id : '') !== x.value) zmeny.push({ typ: 'kapitan', tym: t, uid: x.value });
+    });
+    return zmeny;
+  }
+  function ukazListuUlozeni() {
+    var bar = document.getElementById('ulozit-clenove'); if (!bar) return;
+    var n = zmenyClenu().length;
+    bar.hidden = !n;
+    document.getElementById('ulozit-pocet').textContent = 'Neuložené změny: ' + n;
   }
   function soupiskyRozdil() {   // kolik řádků soupisek se liší od data/hraci/index.json
     var web = {}, db = {}, n = 0;
@@ -791,6 +816,28 @@
         .then(function () { hlaska(d.zrusit ? 'Trénink zrušen' : 'Trénink obnoven'); return obnov(); }).catch(chyba);
       return;
     }
+    if ('zahoditClenove' in d) { vykresli(); hlaska('Změny zahozeny'); return; }
+    if ('ulozitClenove' in d) {
+      var zmeny = zmenyClenu(); if (!zmeny.length) return;
+      b.disabled = true;
+      var krok = Promise.resolve(), chyby = [];
+      zmeny.forEach(function (z) {
+        krok = krok.then(function () {
+          var q = z.typ === 'role' ? sb.from('clenove').update({ role: z.role }).eq('user_id', z.uid)
+            : z.uid ? sb.from('kapitani').upsert({ tym: z.tym, user_id: z.uid }, { onConflict: 'tym' }) : sb.from('kapitani').delete().eq('tym', z.tym);
+          return q.then(ok).catch(function (err) {
+            var c = z.typ === 'role' ? clen(z.uid) : null;
+            chyby.push((c ? jmenoHezky(c.jmeno) : 'Kapitán ' + z.tym) + ': ' + ((err && err.message) || err));
+          });
+        });
+      });
+      krok.then(function () {
+        hlaska(chyby.length ? 'Některé změny se neuložily' : 'Uloženo ✓ (' + zmeny.length + ')');
+        if (chyby.length) alert('Nepovedlo se uložit:\n' + chyby.join('\n'));
+        return obnov();
+      });
+      return;
+    }
     if (d.mesic) { ui.mesic = d.mesic; vykresli(); return; }
     if ('novyTrenink' in d || d.novyDen) {
       ui.novyTrenink = true; ui.novyDatum = d.novyDen || null; vykresli();
@@ -878,17 +925,7 @@
       if (l) { l.hidden = !jine; f.jmeno.required = jine; }
       return;
     }
-    if (d.kapitan) {
-      var krok = t.value ? sb.from('kapitani').upsert({ tym: d.kapitan, user_id: t.value }, { onConflict: 'tym' }) : sb.from('kapitani').delete().eq('tym', d.kapitan);
-      krok.then(ok).then(function () { hlaska('Kapitán týmu ' + d.kapitan + ' uložen'); return obnov(); }).catch(chyba);
-      return;
-    }
-    if (d.roleClena) {
-      var role = Array.prototype.filter.call($app.querySelectorAll('[data-role-clena="' + d.roleClena + '"]'), function (x) { return x.checked; })
-        .map(function (x) { return x.value; });
-      sb.from('clenove').update({ role: role }).eq('user_id', d.roleClena).then(ok).then(function () { hlaska('Role uložena'); return obnov(); })
-        .catch(function (err) { chyba(err); obnov(); });
-    }
+    if (d.kapitan || d.roleClena) { ukazListuUlozeni(); return; }
   });
 
   $app.addEventListener('submit', function (e) {
@@ -1045,6 +1082,7 @@
     var a = document.activeElement;
     if (a && $app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     if ($app.querySelector('details[open]') || $app.querySelector('#novy-trenink')) return true;
+    var bar = document.getElementById('ulozit-clenove'); if (bar && !bar.hidden) return true;   // neuložené role / kapitáni
     return Array.prototype.some.call($app.querySelectorAll('input[type=text], input[type=date], textarea'), function (x) { return x.value && x.value !== x.defaultValue; });
   }
   function obnovaNaPozadi() {
