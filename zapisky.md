@@ -224,7 +224,7 @@ rozšiřovat (např. STIS změní strukturu stránek):
 
 ## 9. Administrace aktualit a fotogalerie (Supabase)
 
-Aktuality a fotky se přidávají přímo na webu na stránce **`admin.html`**
+Aktuality a fotky se přidávají přímo na webu na stránce **`sprava.html`** (Správa)
 (odkaz „Administrace“ je dole v patičce každé stránky). Data se ukládají do
 bezplatné služby **Supabase** (projekt `ttc-bystrice`, přihlašuje se do ní jen
 správce webu na supabase.com).
@@ -247,7 +247,7 @@ Oprávnění hlídá přímo databáze (soubor `supabase/schema.sql`), ne jen we
    on conflict (user_id) do update set role = excluded.role, jmeno = excluded.jmeno;
    ```
    (`'editor'` nahraďte `'admin'`, pokud má mít plná práva.)
-4. Pošlete mu adresu `https://sulii01.github.io/TTC_Bystrice/admin.html`, e-mail a heslo.
+4. Pošlete mu adresu `https://sulii01.github.io/TTC_Bystrice/sprava.html`, e-mail a heslo.
    Po přihlášení si heslo může sám změnit tlačítkem **Změnit heslo**.
 
 ### Odebrání přístupu / změna hesla
@@ -275,7 +275,7 @@ Oprávnění hlídá přímo databáze (soubor `supabase/schema.sql`), ne jen we
 ### Jak to funguje technicky
 - `js/supabase-config.js` — adresa projektu a veřejný klíč.
 - `js/obsah.js` — na hlavní stránce a v galerii načte aktuality a fotky z databáze.
-- `admin.html` + `js/admin.js` — přihlášení a formuláře administrace.
+- `sprava.html` + `js/sprava.js` — Správa (dřív administrace).
 - K aktualitě jde přidat **fotku** (nepovinně): nahraje se do úložiště Supabase
   (Storage → bucket `aktuality`), na webu se ukáže nahoře v kartě aktuality a po kliknutí
   se zvětší. Při úpravě aktuality jde fotku vyměnit nebo odebrat.
@@ -388,7 +388,7 @@ select vault.update_secret((select id from vault.secrets where name = 'github_to
 ```
 Když klíč vyprší nebo chybí, nic se nerozbije — data se jen zpracují až hodinovým během.
 
-## 14. Členská sekce „Pro členy“ (clenove.html)
+## 14. Členská sekce „Pro členy“ (dnes Interní, interni.html)
 
 Členové tu odpovídají na zápasy a tréninky, kapitáni skládají sestavy a překládají zápasy,
 všichni hlasují v anketách. Kdo je na soupisce týmu na STIS, odpovídá na jeho zápasy.
@@ -414,6 +414,27 @@ e-mailového serveru pošle jen pár za hodinu).
 **Nový registrační odkaz** (když se starý dostal ven): Členové → „Nový odkaz“. Kdo už je zaregistrovaný, tomu se nic nestane.
 
 **Soupisky** se do databáze kopírují ze STIS: když se změní, ukáže se v záložce Členové tlačítko „Aktualizovat soupisky“.
+
+## 15. Interní a Správa (od 12/2026)
+
+- **Interní** (`interni.html`, v patičce webu odkaz „Interní“): zápasy, tréninky, ankety pro členy.
+- **Správa** (`sprava.html`, tlačítko „Správa“ vpravo nahoře v Interní): aktuality, fotogalerie, Data ze STIS,
+  Členové (schvalování, role, kapitáni, rozvrh tréninků, registrační odkaz).
+- **+ Nový příspěvek** (vpravo nahoře): vybrat Aktualita nebo Fotky do galerie.
+- Přihlášení je jedno pro všechno a na zařízení zůstane (odhlásit: vpravo nahoře).
+
+**Role** (Správa → Členové, zaškrtávátka; člověk jich může mít víc):
+- *Editor* — aktuality, fotogalerie, data ze STIS.
+- *Správce klubu* — celý klub v Interní, členové, a také aktuality a galerie.
+- *Admin* — všechno; jen admin může roli admin dát nebo odebrat.
+- Bez role = člen. Kapitán se nastavuje u týmu (Kapitáni týmů).
+
+**Jednorázově:** v Supabase spustit `supabase/migrace-06-role-a-fotky.sql` (SQL Editor → Run).
+Bez ní nejde uložit aktualitu s více fotkami.
+
+**Více fotek u aktuality:** při přidání vyberte víc fotek najednou. První je titulní; při úpravě jde fotku
+odebrat (✕) nebo udělat titulní (★). Na webu má karta „📷 počet“ a po kliknutí jde fotkami listovat
+(šipky, klávesnice, přejetí prstem).
 
 ---
 

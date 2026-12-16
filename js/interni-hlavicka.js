@@ -1,0 +1,32 @@
+// TTC Bystřice — hlavička Interní a Správy: vlevo logo (zpět na web), vpravo podle rolí
+// „+ Nový příspěvek“ (editor/správce/admin), „Správa“ a „Odhlásit“.
+// Role se berou z tabulky clenove (seznam rolí) a z funkce moje_role() (aktuality/galerie).
+(function () {
+  var sb = window.ttcSupabase && window.ttcSupabase();
+  if (!sb) return;
+  var $ = function (id) { return document.getElementById(id); };
+  function zobraz(el, ano) { if (el) el.hidden = !ano; }
+
+  function nastav(session) {
+    if (!session) { ['nav-novy', 'nav-sprava', 'nav-odhlasit'].forEach(function (id) { zobraz($(id), false); }); return; }
+    Promise.all([
+      sb.from('clenove').select('role, schvaleno').eq('user_id', session.user.id).maybeSingle(),
+      sb.rpc('moje_role')
+    ]).then(function (v) {
+      var c = v[0].data || {}, role = Array.isArray(c.role) ? c.role : (c.role && c.role !== 'clen' ? [c.role] : []);
+      if (!c.schvaleno) role = [];
+      var obsah = v[1].data === 'admin' || v[1].data === 'editor';
+      zobraz($('nav-novy'), obsah);
+      zobraz($('nav-sprava'), obsah || role.indexOf('spravce') >= 0 || role.indexOf('admin') >= 0);
+      zobraz($('nav-odhlasit'), true);
+    }).catch(function () { zobraz($('nav-odhlasit'), true); });
+  }
+  sb.auth.getSession().then(function (r) { nastav(r.data && r.data.session); });
+  sb.auth.onAuthStateChange(function (ev, session) {
+    if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') nastav(session);
+  });
+  var odh = $('nav-odhlasit');
+  if (odh) odh.addEventListener('click', function () {
+    sb.auth.signOut().then(function () { location.href = 'interni.html'; });
+  });
+})();

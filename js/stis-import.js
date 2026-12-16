@@ -16,11 +16,8 @@
     return;
   }
 
-  // stejné zabezpečení přihlášení jako v administraci (js/admin.js)
-  var NECINNOST_MIN = 30, KLIC_AKTIVITA = 'ttc-admin-posledni-aktivita';
-  var sb = window.supabase.createClient(cfg.url, cfg.key, {
-    auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
-  });
+  // společné přihlášení s Interní a Správou (window.ttcSupabase)
+  var sb = window.ttcSupabase();
   var ja = null, cekajici = null;
 
   function esc(s) {
@@ -28,15 +25,6 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function aktivita() { try { sessionStorage.setItem(KLIC_AKTIVITA, String(Date.now())); } catch (e) {} }
-  function vyprselo() {
-    var t = 0; try { t = parseInt(sessionStorage.getItem(KLIC_AKTIVITA) || '0', 10); } catch (e) {}
-    return Date.now() - t > NECINNOST_MIN * 60000;
-  }
-  ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'].forEach(function (u) {
-    document.addEventListener(u, function () { if (ja) aktivita(); }, { passive: true });
-  });
-  setInterval(function () { if (ja && vyprselo()) odhlasit('Odhlášeno po ' + NECINNOST_MIN + ' minutách nečinnosti.'); }, 30000);
 
   function ukaz(prihlasen) {
     $('nacitani').hidden = true;
@@ -138,10 +126,14 @@
 
   // ---------- přihlášení ----------
   function poPrihlaseni(user) {
-    return sb.from('role_uzivatelu').select('role, jmeno').eq('user_id', user.id).maybeSingle().then(function (res) {
-      if (res.error) throw res.error;
-      if (!res.data) return odhlasit('Tento účet nemá přidělenou roli. Požádejte správce webu o přístup.');
-      ja = { id: user.id, jmeno: res.data.jmeno || user.email };
+    return Promise.all([sb.rpc('moje_role'), sb.from('clenove').select('jmeno').eq('user_id', user.id).maybeSingle()]).then(function (v) {
+      if (v[0].error) throw v[0].error;
+      if (v[0].data !== 'admin' && v[0].data !== 'editor') {
+        ukaz(false);
+        $('login-msg').textContent = 'Tento účet nemá právo nahrávat data ze STIS (potřebuje roli editor, správce nebo admin).';
+        return;
+      }
+      ja = { id: user.id, jmeno: (v[1].data && v[1].data.jmeno) || user.email };
       $('kdo').textContent = ja.jmeno;
       ukaz(true);
       nactiSeznam();
@@ -150,7 +142,6 @@
   }
   sb.auth.getSession().then(function (res) {
     var s = res.data && res.data.session;
-    if (s && vyprselo()) return odhlasit('Odhlášeno po ' + NECINNOST_MIN + ' minutách nečinnosti. Přihlaste se znovu.');
     if (s) poPrihlaseni(s.user).catch(function () { ukaz(false); });
     else ukaz(false);
   });
@@ -160,7 +151,7 @@
     $('login-msg').textContent = 'Přihlašuji…';
     sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.heslo.value }).then(function (res) {
       if (res.error) throw res.error;
-      f.heslo.value = ''; $('login-msg').textContent = ''; aktivita();
+      f.heslo.value = ''; $('login-msg').textContent = '';
       return poPrihlaseni(res.data.user);
     }).catch(function (err) {
       var m = (err && err.message) || String(err);
@@ -364,7 +355,6 @@
       }
       var p = fronta[i], cesta = new URL(p.url).pathname;
       stav('Nahrávám ' + (i + 1) + ' z ' + fronta.length + ': <strong>' + esc(p.popis) + '</strong>');
-      aktivita();
       pozadatStis(cesta).then(function (d) {
         if (d.typ !== 'ttc-stis' || typeof d.data !== 'string') throw new Error(d.zprava || 'chyba načtení');
         if (!(d.velikost > 2000)) throw new Error('STIS vrátil prázdnou stránku');

@@ -6,3 +6,14 @@ window.TTC_SUPABASE = {
   bucket: 'galerie',            // fotky fotogalerie
   bucketAktuality: 'aktuality'  // fotky u aktualit
 };
+
+// Jeden společný klient pro Interní, Správu a Data ze STIS — přihlášení platí na všech třech
+// stránkách a na zařízení zůstane (localStorage pod klíčem „ttc-clenove“).
+window.ttcSupabase = function () {
+  if (!window.__ttcSb && window.supabase) {
+    window.__ttcSb = window.supabase.createClient(window.TTC_SUPABASE.url, window.TTC_SUPABASE.key, {
+      auth: { storageKey: 'ttc-clenove', persistSession: true, autoRefreshToken: true }
+    });
+  }
+  return window.__ttcSb;
+};

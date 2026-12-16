@@ -1,4 +1,5 @@
-// TTC Bystřice — administrace aktualit a fotogalerie (Supabase).
+// TTC Bystřice — Správa (sprava.html): aktuality, fotogalerie; Členové vykresluje js/interni.js.
+// Přihlášení je společné s Interní (window.ttcSupabase, zůstává na zařízení).
 // Kdo smí co, hlídá databáze (pravidla v supabase/schema.sql); tady se jen
 // skrývají tlačítka, na která přihlášený uživatel nemá právo.
 (function () {
@@ -10,22 +11,8 @@
     return;
   }
 
-  // Bezpečnost přihlášení:
-  //  - přihlášení se pamatuje jen v otevřené kartě prohlížeče (sessionStorage) —
-  //    po zavření karty / prohlížeče je potřeba se přihlásit znovu;
-  //  - po NECINNOST_MIN minutách bez práce (myš, klávesnice, dotyk) se administrace sama odhlásí.
-  var NECINNOST_MIN = 30;
-  var KLIC_AKTIVITA = 'ttc-admin-posledni-aktivita';
-  try {   // úklid: starší verze administrace ukládala přihlášení natrvalo do localStorage
-    Object.keys(localStorage).forEach(function (k) {
-      if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k);
-    });
-  } catch (e) { /* prohlížeč úložiště nepovoluje — nevadí */ }
-
-  var sb = window.supabase.createClient(cfg.url, cfg.key, {
-    auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
-  });
-  var ja = null;        // { id, email, role, jmeno }
+  var sb = window.ttcSupabase();
+  var ja = null;        // { id, email, role: 'admin'/'editor'/null (aktuality, galerie), jmeno, role_seznam, ridi }
   var aktuality = [];   // načtené aktuality (pro úpravy)
   var upravujeId = null;
   var fotky = [];       // načtené fotky (pro filtr podle alba)
@@ -70,31 +57,6 @@
     return 'Chyba: ' + m;
   }
 
-  // ---------- hlídání nečinnosti ----------
-  function aktivita(kdy) {
-    try { sessionStorage.setItem(KLIC_AKTIVITA, String(kdy || Date.now())); } catch (e) {}
-  }
-  function posledniAktivita() {
-    try { return parseInt(sessionStorage.getItem(KLIC_AKTIVITA) || '0', 10); } catch (e) { return 0; }
-  }
-  function vyprselo() { return Date.now() - posledniAktivita() > NECINNOST_MIN * 60 * 1000; }
-  function odhlasitPoNecinnosti() {
-    return sb.auth.signOut({ scope: 'local' }).then(function () {
-      ja = null;
-      ukaz(false);
-      zprava('login-msg', 'Z bezpečnostních důvodů jste byli odhlášeni po ' + NECINNOST_MIN + ' minutách nečinnosti. Přihlaste se prosím znovu.');
-    });
-  }
-  var posledniZapis = 0;
-  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(function (udalost) {
-    document.addEventListener(udalost, function () {
-      if (!ja) return;
-      var ted = Date.now();
-      if (ted - posledniZapis > 10000) { posledniZapis = ted; aktivita(ted); }   // stačí jednou za 10 s
-    }, { passive: true });
-  });
-  setInterval(function () { if (ja && vyprselo()) odhlasitPoNecinnosti(); }, 30000);
-
   // ---------- přihlášení / odhlášení ----------
   function ukaz(prihlasen) {
     $('nacitani').hidden = true;
@@ -102,29 +64,44 @@
     $('panel').hidden = !prihlasen;
   }
 
+  var POPIS_ROLE = { admin: 'admin', spravce: 'správce klubu', editor: 'editor' };
   function poPrihlaseni(user) {
-    return sb.from('role_uzivatelu').select('role, jmeno').eq('user_id', user.id).maybeSingle()
-      .then(function (res) {
-        if (res.error) throw res.error;
-        if (!res.data) {
-          return sb.auth.signOut().then(function () {
-            ukaz(false);
-            zprava('login-msg', 'Tento účet nemá přidělenou roli. Požádejte správce webu o přístup.');
-          });
-        }
-        ja = { id: user.id, email: user.email, role: res.data.role, jmeno: res.data.jmeno || user.email };
-        $('kdo').textContent = ja.jmeno;
-        $('role').textContent = ja.role === 'admin' ? 'admin' : 'editor';
-        ukaz(true);
+    return Promise.all([
+      sb.from('clenove').select('jmeno, role, schvaleno').eq('user_id', user.id).maybeSingle(),
+      sb.rpc('moje_role')
+    ]).then(function (v) {
+      if (v[0].error) throw v[0].error;
+      var c = v[0].data || {};
+      var seznam = c.schvaleno ? (Array.isArray(c.role) ? c.role : (c.role && c.role !== 'clen' ? [c.role] : [])) : [];
+      var obsahRole = v[1].data === 'admin' || v[1].data === 'editor' ? v[1].data : null;
+      var ridi = seznam.indexOf('spravce') >= 0 || seznam.indexOf('admin') >= 0;
+      if (!obsahRole && !ridi) {
+        ukaz(false);
+        $('prihlaseni').hidden = true;
+        $('nacitani').hidden = false;
+        $('nacitani').innerHTML = 'Tento účet nemá přístup do Správy (potřebuje roli editor, správce nebo admin). <a href="interni.html">Zpět do Interní</a>';
+        return;
+      }
+      ja = { id: user.id, email: user.email, role: obsahRole, jmeno: c.jmeno || user.email, role_seznam: seznam, ridi: ridi };
+      $('kdo').textContent = ja.jmeno;
+      $('role').textContent = seznam.length ? seznam.map(function (r) { return POPIS_ROLE[r] || r; }).join(' · ') : (obsahRole || '');
+      ukaz(true);
+      // záložky podle rolí
+      document.querySelectorAll('[data-obsah]').forEach(function (b) { b.hidden = !obsahRole; });
+      $('tab-btn-clenove').hidden = !ridi;
+      if (!obsahRole) prepniZalozku('tab-clenove');
+      if (obsahRole) {
         $('akt-form').elements.datum_text.value = dnes();
         nactiAktuality();
         nactiFotky();
-      });
+      }
+      if (location.hash === '#novy' && obsahRole) $('novy-volba').hidden = false;
+      if (location.hash === '#clenove' && ridi) prepniZalozku('tab-clenove');
+    });
   }
 
   sb.auth.getSession().then(function (res) {
     var s = res.data && res.data.session;
-    if (s && vyprselo()) return odhlasitPoNecinnosti();
     if (s) poPrihlaseni(s.user).catch(function (e) { ukaz(false); zprava('login-msg', cesky(e)); });
     else ukaz(false);
   });
@@ -138,14 +115,9 @@
         if (res.error) throw res.error;
         f.heslo.value = '';
         zprava('login-msg', '');
-        aktivita();
         return poPrihlaseni(res.data.user);
       })
       .catch(function (err) { zprava('login-msg', cesky(err)); });
-  });
-
-  $('btn-odhlasit').addEventListener('click', function () {
-    sb.auth.signOut().then(function () { ja = null; ukaz(false); });
   });
 
   // ---------- změna hesla ----------
@@ -163,10 +135,28 @@
   });
 
   // ---------- záložky ----------
-  document.querySelectorAll('.admin__tab').forEach(function (btn) {
+  function prepniZalozku(id) {
+    document.querySelectorAll('.admin__tab[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === id); });
+    document.querySelectorAll('.admin__tabpanel').forEach(function (p) { p.hidden = p.id !== id; });
+  }
+  // „+ Nový příspěvek“: volba Aktualita / Fotky
+  document.querySelectorAll('[data-novy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-novy');
+      prepniZalozku(id);
+      $('novy-volba').hidden = true;
+      var f = id === 'tab-aktuality' ? $('akt-form') : $('foto-form');
+      f.scrollIntoView({ behavior: 'smooth' });
+      var prvni = f.querySelector('input[type=text], input[type=file]');
+      if (prvni) setTimeout(function () { prvni.focus(); }, 300);
+    });
+  });
+  window.addEventListener('hashchange', function () {
+    if (location.hash === '#novy' && ja && ja.role) { $('novy-volba').hidden = false; window.scrollTo(0, 0); }
+  });
+  document.querySelectorAll('.admin__tab[data-tab]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      document.querySelectorAll('.admin__tab').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-      document.querySelectorAll('.admin__tabpanel').forEach(function (p) { p.hidden = p.id !== btn.getAttribute('data-tab'); });
+      prepniZalozku(btn.getAttribute('data-tab'));
     });
   });
 
@@ -183,7 +173,7 @@
             : '<span class="admin__muted">jen autor / admin</span>';
           return '<div class="admin__item">' +
             '<div><span class="tag">' + esc(a.stitek) + '</span>' + (a.pripnuto ? ' <span class="tag tag--pin">Připnuto</span>' : '') +
-            (a.foto ? ' <span class="tag tag--foto">Fotka</span>' : '') +
+            (fotkyAktuality(a).length ? ' <span class="tag tag--foto">' + slovoFotky(fotkyAktuality(a).length) + '</span>' : '') +
             '<strong class="admin__item-title">' + esc(a.nadpis) + '</strong>' +
             '<span class="admin__muted">' + esc(a.datum_text || '') + '</span></div>' +
             '<div class="admin__item-actions">' + akce + '</div></div>';
@@ -192,17 +182,42 @@
       .catch(function (err) { $('akt-seznam').innerHTML = '<p class="admin__msg">' + esc(cesky(err)) + '</p>'; });
   }
 
+  // fotky aktuality: a.fotky (seznam, první = titulní); starší aktuality mají jen a.foto
+  function slovoFotky(n) { return n === 1 ? 'Fotka' : n + (n < 5 ? ' fotky' : ' fotek'); }
+  function fotkyAktuality(a) { return (a.fotky && a.fotky.length) ? a.fotky.slice() : (a.foto ? [a.foto] : []); }
+  var ponechat = [];   // při úpravě: fotky, které zůstávají
+
+  function vykresliNahled() {
+    var el = $('akt-foto-nahled');
+    el.hidden = !ponechat.length;
+    el.innerHTML = ponechat.map(function (c, i) {
+      return '<figure class="admin__fotka"><img src="' + fotoUrl(c, cfg.bucketAktuality) + '" alt="">' +
+        (i === 0 ? '<span class="tag">titulní</span>' : '<button type="button" class="admin__fotka-titulni" data-titulni="' + i + '" title="Udělat titulní">★</button>') +
+        '<button type="button" class="admin__fotka-pryc" data-pryc="' + i + '" title="Odebrat fotku">✕</button></figure>';
+    }).join('');
+  }
+  $('akt-foto-nahled').addEventListener('click', function (e) {
+    var t = e.target.getAttribute('data-titulni'), p = e.target.getAttribute('data-pryc');
+    if (t !== null) { ponechat.unshift(ponechat.splice(+t, 1)[0]); vykresliNahled(); }
+    if (p !== null) { ponechat.splice(+p, 1); vykresliNahled(); }
+  });
+
   function resetAktForm() {
     var f = $('akt-form');
     f.reset();
     f.datum_text.value = dnes();
     upravujeId = null;
-    $('akt-foto-nahled').hidden = true;
+    ponechat = [];
+    vykresliNahled();
     $('akt-form-nadpis').textContent = 'Nová aktualita';
     $('akt-ulozit').textContent = 'Zveřejnit';
     $('akt-zrusit').hidden = true;
   }
   $('akt-zrusit').addEventListener('click', function () { resetAktForm(); zprava('akt-msg', ''); });
+
+  function novaCestaFotky() {
+    return new Date().getFullYear() + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+  }
 
   $('akt-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -215,29 +230,30 @@
       pripnuto: f.pripnuto.checked
     };
     var B = cfg.bucketAktuality;
-    var soubor = f.foto.files[0];
-    var odebrat = f.foto_odebrat.checked;
-    var puvodni = upravujeId ? (aktuality.find(function (x) { return x.id === upravujeId; }) || {}).foto : null;
-    var novaCesta = null;
+    var soubory = Array.prototype.slice.call(f.foto.files);
+    var puvodni = upravujeId ? fotkyAktuality(aktuality.find(function (x) { return x.id === upravujeId; }) || {}) : [];
+    var smazat = puvodni.filter(function (c) { return ponechat.indexOf(c) < 0; });
+    var nove = [];
     $('akt-ulozit').disabled = true;
-    zprava('akt-msg', soubor ? 'Nahrávám fotku…' : 'Ukládám…', true);
 
-    // 1) případně nahrát novou fotku
+    // 1) nahrát nové fotky (postupně, ať to zvládne i slabší mobil)
     var krok = Promise.resolve();
-    if (soubor) {
-      var d = new Date();
-      novaCesta = d.getFullYear() + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
-      krok = zmensi(soubor).then(function (blob) {
-        return sb.storage.from(B).upload(novaCesta, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
-      }).then(function (res) { if (res.error) throw res.error; data.foto = novaCesta; });
-    } else if (odebrat) {
-      data.foto = null;
-    }
-    // 2) starou fotku smazat dřív, než ji záznam přestane uvádět (pravidlo pro editory to ověřuje podle záznamu)
+    soubory.forEach(function (soubor, i) {
+      krok = krok.then(function () {
+        zprava('akt-msg', 'Nahrávám fotku ' + (i + 1) + ' z ' + soubory.length + '…', true);
+        var cesta = novaCestaFotky();
+        return zmensi(soubor).then(function (blob) {
+          return sb.storage.from(B).upload(cesta, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+        }).then(function (res) { if (res.error) throw res.error; nove.push(cesta); });
+      });
+    });
+    // 2) odebrané fotky smazat dřív, než je záznam přestane uvádět (pravidlo pro editory to ověřuje podle záznamu)
     krok.then(function () {
-      if (puvodni && (soubor || odebrat)) return sb.storage.from(B).remove([puvodni]);
+      if (smazat.length) return sb.storage.from(B).remove(smazat);
     }).then(function () {
       zprava('akt-msg', 'Ukládám…', true);
+      data.fotky = ponechat.concat(nove);
+      data.foto = data.fotky[0] || null;
       return upravujeId
         ? sb.from('aktuality').update(data).eq('id', upravujeId).select()
         : sb.from('aktuality').insert(data).select();
@@ -248,8 +264,8 @@
       resetAktForm();
       nactiAktuality();
     }).catch(function (err) {
-      if (novaCesta && !upravujeId) sb.storage.from(B).remove([novaCesta]);   // nepovedené vložení: uklidit fotku
-      zprava('akt-msg', cesky(err));
+      if (nove.length) sb.storage.from(B).remove(nove);   // nepovedené uložení: uklidit nové fotky
+      zprava('akt-msg', /fotky/.test(String(err && err.message)) ? 'Databáze ještě nezná více fotek — správce webu musí spustit migraci 06.' : cesky(err));
     }).then(function () { $('akt-ulozit').disabled = false; });
   });
 
@@ -261,9 +277,9 @@
       var f = $('akt-form');
       f.nadpis.value = a.nadpis; f.stitek.value = a.stitek; f.datum_text.value = a.datum_text || '';
       f.text.value = a.text; f.pripnuto.checked = a.pripnuto;
-      f.foto.value = ''; f.foto_odebrat.checked = false;
-      $('akt-foto-nahled').hidden = !a.foto;
-      if (a.foto) $('akt-foto-nahled').querySelector('img').src = fotoUrl(a.foto, cfg.bucketAktuality);
+      f.foto.value = '';
+      ponechat = fotkyAktuality(a);
+      vykresliNahled();
       upravujeId = a.id;
       $('akt-form-nadpis').textContent = 'Úprava aktuality';
       $('akt-ulozit').textContent = 'Uložit změny';
@@ -274,8 +290,9 @@
     if (sm) {
       var b = aktuality.find(function (x) { return String(x.id) === sm; });
       if (!confirm('Opravdu smazat aktualitu „' + b.nadpis + '“?')) return;
-      // nejdřív fotka (pravidlo pro editory ji pozná podle záznamu), pak záznam
-      (b.foto ? sb.storage.from(cfg.bucketAktuality).remove([b.foto]) : Promise.resolve()).then(function () {
+      // nejdřív fotky (pravidlo pro editory je pozná podle záznamu), pak záznam
+      var fb = fotkyAktuality(b);
+      (fb.length ? sb.storage.from(cfg.bucketAktuality).remove(fb) : Promise.resolve()).then(function () {
         return sb.from('aktuality').delete().eq('id', sm).select();
       }).then(function (res) {
         if (res.error) throw res.error;

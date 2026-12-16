@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Interní — TTC Bystřice</title>
+<link rel="icon" type="image/png" href="images/Logo.png">
+<link rel="stylesheet" href="css/style.css?v=27">
+</head>
+<body>
+
+<header class="site site--interni">
+  <div class="container nav">
+    <a href="index.html" class="brand" title="Zpět na web TTC Bystřice">
+      <img src="images/Logo.png" alt="Logo TTC Bystřice">
+      <span class="brand__name">TTC Bystřice<span>Interní</span></span>
+    </a>
+    <nav class="interni-nav" aria-label="Interní">
+      
+      <a href="sprava.html#novy" class="btn btn--sm" id="nav-novy" hidden>+ Nový<span class="jen-pc"> příspěvek</span></a>
+      <a href="sprava.html" class="btn btn--sm btn--ghost" id="nav-sprava" hidden>Správa</a>
+      <button type="button" class="interni-nav__odhlasit" id="nav-odhlasit" aria-label="Odhlásit" title="Odhlásit" hidden><span class="jen-mobil" aria-hidden="true">⏻</span><span class="jen-pc">Odhlásit</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="section" style="padding-top:28px">
+  <div class="container">
+    <div class="cl-wrap" id="app"><p class="cl-prazdne">Načítám…</p></div>
+  </div>
+</main>
+
+<div class="cl-toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script src="js/supabase-config.js?v=27"></script>
+<script src="js/interni-hlavicka.js?v=27"></script>
+<script src="js/interni.js?v=27"></script>
+</body>
+</html>

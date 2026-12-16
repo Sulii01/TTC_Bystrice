@@ -1,23 +1,24 @@
-// TTC Bystřice — členská sekce (clenove.html): účty členů, odpovědi na zápasy a tréninky,
+// TTC Bystřice — Interní (interni.html): účty členů, odpovědi na zápasy a tréninky,
 // sestavy, přeložení zápasů, ankety, správa členů.
 //
 // Data: zápasy z data/zapasy.json (z rozpisu na STIS, generuje aktualizovat_data.py),
 // hráči z data/hraci/index.json, vše ostatní v Supabase (supabase/migrace-05-clenska-sekce.sql).
 // Kdo co smí, hlídá databáze (RLS). Tady se to jen zobrazuje podle stejných pravidel.
 //
-// Registrace: správce pošle odkaz clenove.html?pozvanka=KÓD. Člen si vybere své jméno ze
+// Registrace: správce pošle odkaz interni.html?pozvanka=KÓD. Člen si vybere své jméno ze
 // soupisky, zadá e-mail a heslo a čeká na schválení správcem nebo adminem.
 (function () {
   var cfg = window.TTC_SUPABASE;
-  var $app = document.getElementById('app');
+  // Na stránce Správa (sprava.html) se vykresluje jen správa členů do #clenove-app.
+  var REZIM = document.getElementById('clenove-app') ? 'sprava' : 'interni';
+  var $app = document.getElementById(REZIM === 'sprava' ? 'clenove-app' : 'app');
+  if (!$app) return;
   if (!window.supabase || !cfg) {
     $app.innerHTML = '<p class="cl-prazdne">Stránku se nepodařilo načíst (chybí připojení k internetu?). Zkuste ji obnovit.</p>';
     return;
   }
-  // člen zůstane na svém zařízení přihlášený (jiný klíč než administrace, ta se odhlašuje sama)
-  var sb = window.supabase.createClient(cfg.url, cfg.key, {
-    auth: { storageKey: 'ttc-clenove', persistSession: true, autoRefreshToken: true }
-  });
+  // společné přihlášení s Správou a Daty ze STIS (zůstává na zařízení)
+  var sb = window.ttcSupabase();
 
   var TYMY = ['A', 'B', 'C', 'D'];
   var SOUTEZ = { A: 'Okresní přebor', B: 'OS 1. třídy', C: 'OS 4. třídy', D: 'OS 5. třídy' };
@@ -71,7 +72,10 @@
   function hezkyCas(c) { return String(c || '').slice(0, 5); }
 
   // ---------- kdo jsem a co smím (stejná pravidla hlídá databáze) ----------
-  function ridiKlub() { return ja && (ja.role === 'spravce' || ja.role === 'admin'); }
+  // role jsou seznam (clenove.role, migrace 06); starší databáze má jednu textovou roli
+  function roleList(c) { return !c ? [] : Array.isArray(c.role) ? c.role : (c.role && c.role !== 'clen' ? [c.role] : []); }
+  function maRoli(c, r) { return roleList(c).indexOf(r) >= 0; }
+  function ridiKlub() { return !!ja && (maRoli(ja, 'spravce') || maRoli(ja, 'admin')); }
   function mojeTymy() {
     if (!ja || !ja.hrac_id) return [];
     return D.soupisky.filter(function (s) { return s.hrac_id === ja.hrac_id; }).map(function (s) { return s.tym; });
@@ -80,9 +84,16 @@
   function ridimTym(t) { return ridiKlub() || jsemKapitan(t); }
   function vidimTym(t) { return ridiKlub() || mojeTymy().indexOf(t) >= 0 || jsemKapitan(t); }
   function odpovidam(u) { return u.druh === 'trenink' || mojeTymy().indexOf(u.tym) >= 0; }
+  var POPIS_ROLE = { admin: 'Admin', spravce: 'Správce klubu', editor: 'Editor' };
+  // role, které jde přidělit (pořadí = pořadí zaškrtávátek); další role se přidají sem a do migrace
+  var ROLE = [['spravce', 'Správce klubu', 'celý klub v Interní, členové, aktuality a galerie'],
+              ['editor', 'Editor', 'aktuality, fotogalerie, data ze STIS'],
+              ['admin', 'Admin', 'všechno včetně přidělování role admin']];
   function popisRole(c) {
     var kap = D.kapitani.filter(function (k) { return k.user_id === c.user_id; }).map(function (k) { return k.tym; });
-    return c.role === 'admin' ? 'Admin' : c.role === 'spravce' ? 'Správce klubu' : kap.length ? 'Kapitán ' + kap.join(', ') : 'Člen';
+    var p = roleList(c).map(function (r) { return POPIS_ROLE[r] || r; });
+    if (kap.length) p.push('Kapitán ' + kap.join(', '));
+    return p.length ? p.join(' · ') : 'Člen';
   }
 
   // ---------- načtení dat ----------
@@ -239,10 +250,6 @@
   function taby() {
     var n = cekajici();
     var t = [['prehled', 'Přehled' + (n ? '<span class="cl-badge">' + n + '</span>' : '')], ['zapasy', 'Zápasy'], ['treninky', 'Tréninky'], ['ankety', 'Ankety']];
-    if (ridiKlub()) {
-      var ceka = D.clenove.filter(function (c) { return !c.schvaleno; }).length;
-      t.push(['clenove', 'Členové' + (ceka ? '<span class="cl-badge">' + ceka + '</span>' : '')]);
-    }
     return '<div class="cl-taby">' + t.map(function (x) {
       return '<button type="button" data-pohled="' + x[0] + '"' + (ui.pohled === x[0] && !ui.detail ? ' class="is-active"' : '') + '>' + x[1] + '</button>';
     }).join('') + '</div>';
@@ -373,10 +380,10 @@
   // ---------- Členové (správce, admin) ----------
   function odkazPozvanky() {
     var kod = D.nastaveni.pozvanka;
-    return kod ? location.origin + location.pathname + '?pozvanka=' + encodeURIComponent(kod) : '';
+    return kod ? location.origin + location.pathname.replace(/[^/]*$/, '') + 'interni.html?pozvanka=' + encodeURIComponent(kod) : '';
   }
   function clenove() {
-    var admin = ja.role === 'admin', odkaz = odkazPozvanky();
+    var admin = maRoli(ja, 'admin'), odkaz = odkazPozvanky();
     var cekaji = D.clenove.filter(function (c) { return !c.schvaleno; });
     var schvaleni = D.clenove.filter(function (c) { return c.schvaleno; }).sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, 'cs'); });
     var rozvrh = D.nastaveni.treninky || { dny: [], cas: '18:00', misto: '' };
@@ -431,14 +438,18 @@
       '<button type="button" class="btn btn--sm' + (chybi ? '' : ' btn--ghost') + '" data-sync-soupisky>Aktualizovat soupisky</button></div>' +
       schvaleni.map(function (c) {
         var t = c.hrac_id ? D.soupisky.filter(function (s) { return s.hrac_id === c.hrac_id; }).map(function (s) { return s.tym; }) : [];
-        var role = [['clen', 'člen'], ['spravce', 'správce klubu']].concat(admin || c.role === 'admin' ? [['admin', 'admin']] : []);
-        var zamceno = (!admin && c.role === 'admin') || c.user_id === user.id;
+        var ja_sam = c.user_id === user.id, jeAdmin = maRoli(c, 'admin');
+        var zamceno = ja_sam || (!admin && jeAdmin);
         return '<div class="cl-karta cl-clen"><div class="cl-clen__hlava"><p class="cl-nadpis">' + esc(jmenoHezky(c.jmeno)) + '</p>' +
-          '<span class="tag">' + esc(popisRole(c)) + '</span></div><div class="cl-clen__radky">' +
-          '<label>Role<select data-role-clena="' + c.user_id + '"' + (zamceno ? ' disabled title="' + (c.user_id === user.id ? 'Svou roli si změnit nemůžete' : 'Admina může změnit jen admin') + '"' : '') + '>' +
-          role.map(function (r) { return '<option value="' + r[0] + '"' + (c.role === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>' +
-          '<div class="cl-clen__tymy">Na soupisce: <b>' + (t.length ? t.join(' · ') : '—') + '</b></div></div>' +
-          (zamceno ? '' : '<div class="cl-akce"><button type="button" class="cl-odkaz" data-odebrat="' + c.user_id + '">Odebrat ze členské sekce</button></div>') + '</div>';
+          '<span class="tag">' + esc(popisRole(c)) + '</span></div>' +
+          '<div class="cl-role">' + ROLE.map(function (r) {
+            var zamek = zamceno || (r[0] === 'admin' && !admin);
+            return '<label title="' + esc(r[2]) + '"' + (zamek ? ' class="is-zamceno"' : '') + '><input type="checkbox" data-role-clena="' + c.user_id + '" value="' + r[0] + '"' +
+              (maRoli(c, r[0]) ? ' checked' : '') + (zamek ? ' disabled' : '') + '> ' + r[1] + '</label>';
+          }).join('') + '</div>' +
+          (ja_sam ? '<p class="cl-pod" style="margin:6px 0 0">Své role si změnit nemůžete (aby se nikdo omylem nezamkl).</p>' : '') +
+          '<div class="cl-clen__tymy">Na soupisce: <b>' + (t.length ? t.join(' · ') : '—') + '</b></div>' +
+          (zamceno ? '' : '<div class="cl-akce"><button type="button" class="cl-odkaz" data-odebrat="' + c.user_id + '">Odebrat z Interní</button></div>') + '</div>';
       }).join('');
     return html;
   }
@@ -469,17 +480,20 @@
 
   function vykresli() {
     if (!ja || !ja.schvaleno) return;
-    if (ui.pohled === 'clenove' && !ridiKlub()) ui.pohled = 'prehled';
+    if (REZIM === 'sprava') {
+      $app.innerHTML = ridiKlub() ? clenove() : '<p class="cl-prazdne">Členy spravuje správce klubu nebo admin.</p>';
+      return;
+    }
+    if (ui.pohled === 'clenove') ui.pohled = 'prehled';
     var obsah = ui.detail ? detail(udalost(ui.detail))
       : { prehled: prehled, zapasy: seznamZapasu, treninky: seznamTreninku, ankety: seznamAnket, clenove: clenove }[ui.pohled]();
     $app.innerHTML = '<div class="cl-hlava"><h1>Ahoj, ' + esc(String(ja.jmeno).split(' ').slice(-1)[0]) + ' 👋</h1>' +
-      '<span class="tag">' + esc(popisRole(ja)) + (mojeTymy().length ? ' · ' + mojeTymy().join(', ') : '') + '</span>' +
-      '<button type="button" class="cl-odkaz" data-odhlasit>Odhlásit</button></div>' + taby() + obsah;
+      '<span class="tag">' + esc(popisRole(ja)) + (mojeTymy().length ? ' · ' + mojeTymy().join(', ') : '') + '</span></div>' + taby() + obsah;
   }
 
   // ---------- přihlášení, registrace, čekání ----------
   function obrazovkaPrihlaseni(zprava) {
-    $app.innerHTML = '<div class="cl-login cl-karta"><h1 style="font-size:1.8rem">Pro členy</h1>' +
+    $app.innerHTML = '<div class="cl-login cl-karta"><h1 style="font-size:1.8rem">Interní</h1>' +
       '<p class="cl-pod">Ankety na zápasy a tréninky, sestavy a klubové ankety. Přihlaste se svým účtem — na svém zařízení zůstanete přihlášeni.</p>' +
       '<form id="login"><label>E-mail<input type="email" name="email" autocomplete="username" required></label>' +
       '<label>Heslo<input type="password" name="heslo" autocomplete="current-password" required></label>' +
@@ -490,13 +504,13 @@
   }
   function obrazovkaRegistrace() {
     $app.innerHTML = '<div class="cl-login cl-karta"><h1 style="font-size:1.8rem">Registrace</h1>' +
-      '<p class="cl-pod">Členská sekce TTC Bystřice. Po registraci vás ještě schválí správce oddílu.</p>' +
+      '<p class="cl-pod">Interní sekce TTC Bystřice (zápasy, tréninky, ankety). Po registraci vás ještě schválí správce oddílu.</p>' +
       '<form id="registrace"><label>Kdo jste?' + vyberJmena('hrac') + '</label>' +
       '<label class="cl-jine-jmeno" hidden>Vaše jméno (příjmení a jméno)<input type="text" name="jmeno" maxlength="60"></label>' +
       '<label>E-mail<input type="email" name="email" autocomplete="username" required></label>' +
       '<label>Heslo (aspoň 8 znaků)<input type="password" name="heslo" minlength="8" autocomplete="new-password" required></label>' +
       '<label>Heslo znovu<input type="password" name="heslo2" minlength="8" autocomplete="new-password" required></label>' +
-      '<label class="chk-radek"><input type="checkbox" name="souhlas" required> Souhlasím, aby oddíl pro účely členské sekce uchovával mé jméno, e-mail a odpovědi (vidí je jen členové klubu).</label>' +
+      '<label class="chk-radek"><input type="checkbox" name="souhlas" required> Souhlasím, aby oddíl pro účely Interní uchovával mé jméno, e-mail a odpovědi (vidí je jen členové klubu).</label>' +
       '<button type="submit" class="btn" style="width:100%">Vytvořit účet</button><p class="cl-msg" id="msg"></p></form>' +
       '<div class="cl-odkazy"><button type="button" class="cl-odkaz" data-prihlaseni>Už mám účet — přihlásit</button></div></div>';
   }
@@ -511,7 +525,7 @@
       (pozvanka ? '<form id="dokoncit"><p class="cl-pod">Vyberte, kdo jste:</p>' + vyberJmena('hrac') +
         '<label class="cl-jine-jmeno" hidden>Vaše jméno (příjmení a jméno)<input type="text" name="jmeno" maxlength="60"></label>' +
         '<button type="submit" class="btn" style="width:100%">Pokračovat</button><p class="cl-msg" id="msg"></p></form>'
-        : '<p class="cl-pod">Tento účet zatím není v členské sekci. Otevřete registrační odkaz od správce oddílu.</p>') +
+        : '<p class="cl-pod">Tento účet zatím není v Interní. Otevřete registrační odkaz od správce oddílu.</p>') +
       '<div class="cl-odkazy"><button type="button" class="cl-odkaz" data-odhlasit>Odhlásit</button></div></div>';
   }
   function obrazovkaNoveHeslo() {
@@ -536,6 +550,7 @@
     if (obnovaHesla) return obrazovkaNoveHeslo();
     return sb.from('clenove').select('user_id, hrac_id, jmeno, role, schvaleno, vytvoreno').eq('user_id', user.id).maybeSingle().then(function (res) {
       ok(res); ja = res.data;
+      if (REZIM === 'sprava' && (!ja || !ja.schvaleno)) { $app.innerHTML = '<p class="cl-prazdne">Členy spravuje správce klubu nebo admin.</p>'; return; }
       var cekaReg = null; try { cekaReg = JSON.parse(ls(KLIC_REGISTRACE) || 'null'); } catch (e) { /* nic */ }
       if (!ja && cekaReg && pozvanka) {   // registrace po potvrzení e-mailu
         return registrovat(pozvanka, cekaReg).then(function () { ls(KLIC_REGISTRACE, null); return start(); });
@@ -546,8 +561,8 @@
       return nactiData().then(vykresli);
     }).catch(function (err) {
       var m = (err && err.message) || String(err);
-      if (/schema cache|does not exist|registrovat_clena/i.test(m)) m = 'Databáze pro členskou sekci ještě není připravená — správce webu musí v Supabase spustit migraci 05 (zapisky.md, sekce 14).';
-      $app.innerHTML = '<div class="cl-karta"><p class="cl-nadpis">Členskou sekci se nepodařilo načíst</p><p class="cl-pod">' + esc(m) +
+      if (/schema cache|does not exist|registrovat_clena/i.test(m)) m = 'Databáze pro Interní ještě není připravená — správce webu musí v Supabase spustit migraci 05 (zapisky.md, sekce 14).';
+      $app.innerHTML = '<div class="cl-karta"><p class="cl-nadpis">Interní se nepodařilo načíst</p><p class="cl-pod">' + esc(m) +
         '</p><button type="button" class="btn btn--sm" data-znovu>Zkusit znovu</button></div>';
     });
   }
@@ -632,7 +647,7 @@
       (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(function () { hlaska('Odkaz zkopírován'); }, function () { document.execCommand('copy'); hlaska('Odkaz zkopírován'); });
       return;
     }
-    if ('waPozvanka' in d) { sdilet('Registrace do členské sekce TTC Bystřice (ankety na zápasy a tréninky): ' + odkazPozvanky()); return; }
+    if ('waPozvanka' in d) { sdilet('Registrace do Interní TTC Bystřice (ankety na zápasy a tréninky): ' + odkazPozvanky()); return; }
     if ('novaPozvanka' in d) {
       if (!confirm('Vytvořit nový registrační odkaz? Starý přestane fungovat (kdo už je zaregistrovaný, tomu se nic nestane).')) return;
       var bajty = new Uint8Array(9); crypto.getRandomValues(bajty);
@@ -646,7 +661,7 @@
     }
     if (d.odebrat) {
       var c = clen(d.odebrat);
-      if (!confirm('Odebrat ' + (c ? jmenoHezky(c.jmeno) : 'člena') + ' z členské sekce? Smažou se i jeho odpovědi a hlasy.')) return;
+      if (!confirm('Odebrat ' + (c ? jmenoHezky(c.jmeno) : 'člena') + ' z Interní? Smažou se i jeho odpovědi a hlasy.')) return;
       sb.from('clenove').delete().eq('user_id', d.odebrat).then(ok).then(function () { hlaska('Odebráno'); return obnov(); }).catch(chyba);
       return;
     }
@@ -677,7 +692,9 @@
       return;
     }
     if (d.roleClena) {
-      sb.from('clenove').update({ role: t.value }).eq('user_id', d.roleClena).then(ok).then(function () { hlaska('Role uložena'); return obnov(); })
+      var role = Array.prototype.filter.call($app.querySelectorAll('[data-role-clena="' + d.roleClena + '"]'), function (x) { return x.checked; })
+        .map(function (x) { return x.value; });
+      sb.from('clenove').update({ role: role }).eq('user_id', d.roleClena).then(ok).then(function () { hlaska('Role uložena'); return obnov(); })
         .catch(function (err) { chyba(err); obnov(); });
     }
   });
@@ -797,9 +814,15 @@
   sb.auth.onAuthStateChange(function (ev, session) {
     if (ev === 'PASSWORD_RECOVERY') { obnovaHesla = true; user = session && session.user; obrazovkaNoveHeslo(); }
   });
+  if (REZIM === 'sprava') {   // na Správě: přihlášení řeší js/sprava.js, tady jen počkat na něj
+    sb.auth.onAuthStateChange(function (ev, session) {
+      if (ev === 'SIGNED_IN' && session && (!user || user.id !== session.user.id)) { user = session.user; start(); }
+    });
+  }
   sb.auth.getSession().then(function (res) {
     var s = res.data && res.data.session;
     if (s) { user = s.user; return start(); }
+    if (REZIM === 'sprava') return;
     if (pozvanka) return json('data/hraci/index.json').then(function (h) { D = { hraci: h, clenove: [] }; obrazovkaRegistrace(); });
     obrazovkaPrihlaseni();
   });

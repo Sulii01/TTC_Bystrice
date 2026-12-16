@@ -43,16 +43,19 @@
 
   function nactiAktuality(el) {
     var limit = parseInt(el.getAttribute('data-limit') || '6', 10);
-    api('aktuality?select=nadpis,text,stitek,datum_text,foto&order=pripnuto.desc,vytvoreno.desc&limit=' + limit)
+    api('aktuality?select=*&order=pripnuto.desc,vytvoreno.desc&limit=' + limit)
       .then(function (rows) {
         if (!rows.length) {
           el.innerHTML = '<div class="gallery-empty"><strong>Zatím žádné aktuality</strong>Brzy se tu objeví novinky z klubu.</div>';
           return;
         }
         el.innerHTML = rows.map(function (a) {
-          var foto = a.foto ? '<figure class="news-card__foto gallery-item"><img src="' +
-            fotoUrl(a.foto, cfg.bucketAktuality) + '" alt="' + esc(a.nadpis) + '" loading="lazy"></figure>' : '';
-          return '<article class="news-card' + (a.foto ? ' news-card--foto' : '') + '">' + foto +
+          // více fotek: titulní (první) v kartě, ostatní si návštěvník proklikne v lightboxu
+          var fotky = ((a.fotky && a.fotky.length) ? a.fotky : (a.foto ? [a.foto] : [])).map(function (c) { return fotoUrl(c, cfg.bucketAktuality); });
+          var foto = fotky.length ? '<figure class="news-card__foto gallery-item"' +
+            (fotky.length > 1 ? ' data-fotky="' + esc(JSON.stringify(fotky)) + '"' : '') + '><img src="' + fotky[0] + '" alt="' + esc(a.nadpis) + '" loading="lazy">' +
+            (fotky.length > 1 ? '<span class="news-card__pocet">📷 ' + fotky.length + '</span>' : '') + '</figure>' : '';
+          return '<article class="news-card' + (fotky.length ? ' news-card--foto' : '') + '">' + foto +
             '<span class="tag">' + esc(a.stitek) + '</span>' +
             (a.datum_text ? '<div class="news-card__date">' + esc(a.datum_text) + '</div>' : '') +
             '<h3>' + esc(a.nadpis) + '</h3>' + textNaHtml(a.text) +

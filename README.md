@@ -1,9 +1,9 @@
 # TTC Bystřice — web oddílu stolního tenisu
 
 🌐 **Web:** https://sulii01.github.io/TTC_Bystrice/
-🔐 **Administrace:** https://sulii01.github.io/TTC_Bystrice/admin.html
+🔐 **Správa (aktuality, galerie, členové):** https://sulii01.github.io/TTC_Bystrice/sprava.html
 📥 **Data ze STIS (nahrávání):** https://sulii01.github.io/TTC_Bystrice/stis-import.html
-👥 **Pro členy:** https://sulii01.github.io/TTC_Bystrice/clenove.html
+👥 **Interní (zápasy, tréninky, ankety):** https://sulii01.github.io/TTC_Bystrice/interni.html
 📦 **Repozitář:** https://github.com/Sulii01/TTC_Bystrice
 
 Klubový web TTC Bystřice (Bystřice nad Olší, OSST Frýdek-Místek, ID oddílu na STIS `420802047`),
@@ -21,7 +21,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
   Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=26`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=27`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se
@@ -48,7 +48,9 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
 | `hraci.html` + `js/hraci.js` | přehled všech hráčů klubu (z `data/hraci/index.json`), filtr A–D |
 | `zapas.html` + `js/zapas.js` | zápis o utkání (`?id=` utkání): výsledek, hry se sety, statistika hráčů |
 | `galerie.html` | fotogalerie — alba podle let (`?rok=`), data ze Supabase |
-| `admin.html` + `js/admin.js` | administrace: přihlášení, aktuality (s fotkou), fotogalerie, změna hesla |
+| `sprava.html` + `js/sprava.js` | **Správa**: aktuality (více fotek), fotogalerie, odkaz na Data ze STIS, Členové (vykresluje `js/interni.js`), „+ Nový příspěvek“ = `sprava.html#novy` |
+| `interni-hlavicka.js` | hlavička Interní/Správy: logo vlevo, vpravo „+ Nový příspěvek“, „Správa“, „Odhlásit“ podle rolí |
+| `admin.html`, `clenove.html` | jen přesměrování na `sprava.html` / `interni.html` (staré odkazy a registrační odkazy) |
 | `stis-import.html` + `js/stis-import.js` | Data ze STIS: tlačítko (bookmarklet) „Poslat na web TTC“ + přehled stránek k nahrání |
 | `js/obsah.js` | načítání aktualit a fotek ze Supabase na veřejné stránky |
 | `js/main.js` | menu, lightbox galerie, označení proběhlých „nejbližších zápasů“ |
@@ -59,11 +61,11 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
 | `data/hraci/ID.json`, `index.json` | data hráčů (generuje skript) |
 | `data/zapisy/ID.json`, `index.json` | zápisy o utkání (generuje skript) |
 | `data/stis-potreba.json` | seznam stránek STIS k nahrání (generuje skript) |
-| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování), 05 (členská sekce) |
+| `supabase/` | `schema.sql` + migrace 01 (alba), 02 (fotky aktualit), 03 (stránky ze STIS), 04 (okamžité zpracování), 05 (členská sekce), 06 (více rolí, více fotek) |
 | `tisk/` | tiskové předlohy: A5 ke stolům, 2×A5 na A4, QR kódy (SVG/PNG/EPS) v `tisk/qr/` |
 | `images/` | `Logo.png` (průhledné), `Banner-bez-textu.jpg`, `hraci/` (fotky hráčů, ručně) |
 | `.github/workflows/` | `aktualizovat-data.yml` (každou hodinu), `supabase-probuzeni.yml` (každé 3 dny) |
-| `clenove.html` + `js/clenove.js` | **členská sekce**: registrace přes odkaz `?pozvanka=KÓD`, odpovědi na zápasy (z `data/zapasy.json`) a tréninky, sestavy, přeložení, ankety, správa členů (role, kapitáni, rozvrh tréninků) |
+| `interni.html` + `js/interni.js` | **Interní** (dřív „Pro členy“): registrace přes odkaz `?pozvanka=KÓD`, odpovědi na zápasy (z `data/zapasy.json`) a tréninky, sestavy, přeložení, ankety, správa členů (role, kapitáni, rozvrh tréninků) |
 | `data/zapasy.json` | zápasy všech týmů z rozpisu (generuje skript, klíč `B-13` = tým + kolo) |
 | `clenove-ukazka.html` + `js/clenove-ukazka.js` | **klikací ukázka** členské sekce (ankety na zápasy/tréninky, sestavy) — jen návrh, vymyšlená data, nic neukládá, není v menu |
 | `zapisky.md` | podrobný návod pro správce webu |
@@ -154,10 +156,18 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
 11. **Filtr na stránce Data ze STIS** (druh stránky, tým) a **okamžité zpracování** po nahrání (spouštěč v Supabase).
 12. **„Poslat všechno“ jedním kliknutím** (bookmarklet v2, postupné nahrání všech potřebných stránek).
 13. **Členská sekce** (`clenove.html`): účty přes registrační odkaz, ankety na zápasy a tréninky, sestavy, přeložení, ankety, role.
+14. **Interní + Správa**: administrace sloučená se členskou sekcí, více rolí na člověka, „+ Nový příspěvek“, více fotek u aktuality s listováním.
 
-## Členská sekce (clenove.html)
+## Interní a Správa (interni.html, sprava.html)
 
-- Role v tabulce `clenove`: `clen` / `spravce` / `admin` (+ `schvaleno`). Kapitán = řádek v `kapitani` (tým → user).
+- Role v tabulce `clenove.role` jsou **seznam** (migrace 06) — člověk může mít víc rolí: `admin`, `spravce`, `editor`
+  (prázdný = člen). Kapitán = řádek v `kapitani` (tým → user). Nová role = rozšířit kontrolu `clenove_role_platne`
+  (migrace) a seznam `ROLE` v `js/interni.js`. `moje_role()` (aktuality, galerie, STIS) bere role z `clenove`:
+  admin/správce → 'admin', editor → 'editor'; `role_uzivatelu` zůstává jen jako záloha.
+- Jedno přihlášení pro Interní, Správu i Data ze STIS: `window.ttcSupabase()` v `js/supabase-config.js`
+  (localStorage, klíč `ttc-clenove`). Dřívější odhlašování administrace po 30 min je zrušené.
+- Aktuality: `aktuality.fotky` (seznam, první = titulní, `foto` = kopie první kvůli kompatibilitě); na webu
+  karta s „📷 N“ a lightbox s listováním (`js/main.js`, platí i pro fotogalerii).
   Kdo je na soupisce týmu (`soupisky`, kopie ze STIS), odpovídá na jeho zápasy; tréninky a ankety všichni.
 - Pravidla hlídá RLS (funkce `je_clen`, `ridi_klub`, `moje_tymy`, `je_kapitan`, `vidi_tym`, `ridi_tym`);
   správce nesmí měnit roli admin (trigger `hlidat_roli_admin`). Otestováno v PostgreSQL (role, čekající, cizí tým).
@@ -169,7 +179,7 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
 - Obnova na pozadí: každých 30 s a po návratu na kartu se data načtou znovu; překreslí se jen při změně
   a ne během vyplňování (rozepsaný text, fokus ve formuláři, rozbalené `<details>`).
 - Přihlášení členů v `localStorage` (klíč `ttc-clenove`) — zůstanou přihlášení; administrace má svoje.
-- Záměrně **není v hlavním menu** (návštěvníci by na ni klikali) — jen nenápadný odkaz v patičce vedle „Administrace“;
+- Záměrně **není v hlavním menu** (návštěvníci by na ni klikali) — jen nenápadný odkaz „Interní“ v patičce;
   členové chodí přes odkaz / záložku / ikonu na ploše mobilu.
 
 ## Otevřené věci
