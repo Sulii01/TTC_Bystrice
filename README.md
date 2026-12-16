@@ -21,7 +21,7 @@ Podrobné poznámky pro správce jsou v `zapisky.md` (sekce 1–14).
   Web se nasadí z `main` (GitHub Pages, 1–3 min).
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout číslo verze `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně `v=22`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
+  (aktuálně `v=23`), jinak uživatel vidí starou verzi (GitHub Pages cachuje ~10 min, HTML i déle).
 - **Ověřování:** před nasazením vždy otestovat v Chromiu (Playwright, `/opt/pw-browsers/chromium`)
   na šířce 1280 i 390 px, kontrolovat chyby v konzoli a vodorovné přetékání (`scrollWidth`).
   Na STIS ani na Supabase se z vývojového prostředí **nedostaneme** (proxy je blokuje) — testuje se

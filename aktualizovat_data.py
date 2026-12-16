@@ -514,10 +514,10 @@ def aktualizuj_hrace(opener, hraci):
             save(path, text)
             zmeneno += 1
     print(f"  -> aktualizováno hráčů: {zmeneno}")
-    uloz_seznam_hracu()
+    uloz_seznam_hracu(hraci)
 
 
-def uloz_seznam_hracu():
+def uloz_seznam_hracu(hraci=None):
     """data/hraci/index.json — přehled všech hráčů pro stránku hraci.html."""
     out_dir = os.path.join(ROOT, "data", "hraci")
     seznam = []
@@ -532,6 +532,13 @@ def uloz_seznam_hracu():
         seznam.append({"id": d["id"], "jmeno": d.get("jmeno"), "tymy": d.get("tymy", []),
                        "str": (d.get("str") or {}).get("str"), "rok_narozeni": d.get("rok_narozeni"),
                        "dvouhry": akt.get("dvouhry")})
+    # hráči oddílu, jejichž stránku zatím nikdo nenahrál: aspoň jméno ze stránky oddílu
+    # (kvůli registraci do členské sekce a přehledu Hráči klubu)
+    znami = {h["id"] for h in seznam}
+    for pid, info in (hraci or {}).items():
+        if pid not in znami and info.get("jmeno"):
+            seznam.append({"id": pid, "jmeno": info["jmeno"], "tymy": info.get("tymy", []), "str": None,
+                           "rok_narozeni": None, "dvouhry": None, "bez_detailu": True})
     seznam.sort(key=lambda h: (-(h["str"] or 0), h["jmeno"] or ""))
     text = json.dumps(seznam, ensure_ascii=False, separators=(",", ":"))
     path = os.path.join(out_dir, "index.json")
@@ -602,7 +609,7 @@ def uloz_potrebne_stranky(hraci, zapisy):
                         "popis": f"Tým {info['tym']} — zápis {info['datum']}",
                         "url": BASE + info["stis_cesta"]})
     for pid, info in sorted(hraci.items()):
-        jmeno = pid
+        jmeno = info.get("jmeno") or pid
         jp = os.path.join(ROOT, "data", "hraci", f"{pid}.json")
         if os.path.exists(jp):
             try:
@@ -752,7 +759,7 @@ def main():
         pred = len(hraci)
         for cesta, pid, jmeno in re.findall(r'<a[^>]*href="(/hrac-(\d+)/[^"]*)"[^>]*>(.*?)</a>', oddil_html, re.S):
             if pid not in hraci and _cell_text(jmeno):
-                hraci[pid] = {"stis_cesta": cesta, "tymy": []}
+                hraci[pid] = {"stis_cesta": cesta, "tymy": [], "jmeno": _cell_text(jmeno)}
         print(f"\nOddíl: {len(hraci) - pred} hráčů navíc (letos mimo soupisky našich družstev)")
 
     # detaily hráčů (stránka hrac.html čte data/hraci/ID.json)

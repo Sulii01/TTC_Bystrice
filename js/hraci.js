@@ -14,12 +14,13 @@
       var tymy = (h.tymy || []).length
         ? h.tymy.map(function (t) { return '<span class="hrac-karta__tym">' + t + '</span>'; }).join('')
         : '<span class="hrac-karta__mimo">mimo soupisky</span>';
-      return '<a class="hrac-karta" href="hrac.html?id=' + esc(h.id) + '">' +
+      var tag = h.bez_detailu ? 'div' : 'a';   // bez nahrané stránky hráče není detail
+      return '<' + tag + ' class="hrac-karta"' + (h.bez_detailu ? '' : ' href="hrac.html?id=' + esc(h.id) + '"') + '>' +
         '<div class="hrac-karta__foto" data-foto="' + esc(h.id) + '">' +
           '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="24" r="12"/><path d="M10 58c2-13 11-20 22-20s20 7 22 20z"/></svg></div>' +
         '<div class="hrac-karta__telo"><strong class="hrac-karta__jmeno">' + esc(h.jmeno) + '</strong>' +
           '<span class="hrac-karta__str">STR ' + (h.str || '–') + '</span>' +
-          '<div class="hrac-karta__tymy">' + tymy + '</div></div></a>';
+          '<div class="hrac-karta__tymy">' + tymy + '</div></div></' + tag + '>';
     }).join('') : '<div class="gallery-empty"><strong>V tomto družstvu zatím nikdo není</strong></div>';
     // fotky hráčů (images/hraci/ID.jpg), když existují
     el.querySelectorAll('[data-foto]').forEach(function (box) {
