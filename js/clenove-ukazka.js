@@ -2,7 +2,7 @@
 // Jen návrh k předvedení: data jsou vymyšlená (zápasy odpovídají rozpisu, týmy soupiskám
 // na STIS), nic se neukládá a nikam neodesílá — vše žije jen v paměti stránky.
 //
-// Role:   člen     — vidí své týmy (domovský + kde je na soupisce jako náhradník), tréninky, ankety
+// Role:   člen     — vidí týmy, na jejichž soupisce je (a odpovídá na jejich zápasy), tréninky, ankety
 //         kapitán  — člen, který u svého týmu navíc řídí sestavu, připomínky a ankety týmu
 //         správce  — (organizační pracovník) vidí a řídí celý klub, spravuje členy
 //         admin    — totéž + technická správa webu (STIS, administrace, role admin)
@@ -12,18 +12,12 @@
   var TYMY_ABCD = ['A', 'B', 'C', 'D'];
   var SOUTEZ = { A: 'Okresní přebor', B: 'OS 1. třídy', C: 'OS 4. třídy', D: 'OS 5. třídy' };
 
-  // soupisky na STIS (skutečné) a domovský tým (pro ukázku)
+  // soupisky na STIS (skutečné) — kdo je na soupisce týmu, odpovídá na jeho zápasy
   var SOUPISKY = {"Šedivý Radek": "A", "Adamczyk Martin": "A", "Wawreczka Česlav": "A", "Sýkora Pavel": "A", "Bruk Tomáš": "AB",
     "Stonavský Luděk": "C", "Matloch Tadeusz": "AB", "Šedivý Milan": "AB", "Kolodziej Česlav": "AB", "Telecký Jaroslav": "ABC",
     "Szopa Richard": "ABC", "Marosz Daniel": "BCD", "Buda Boleslav": "ABC", "Šulák Jan": "BCD", "Ott Jiří Domink": "ACD",
     "Chrapek Jan": "BCD", "Blahoňovský Marek": "BCD", "Marosz Milan": "BCD", "Bojko Dominik": "ACD", "Lisztwan Leszek": "BCD",
     "Paszek Česlav": "CD", "Ebr Robert": "ACD", "Ebr Alexandr": "ACD", "Raszka Matěj": "ACD"};
-  var DOMOV = {
-    A: ['Šedivý Radek', 'Adamczyk Martin', 'Wawreczka Česlav', 'Sýkora Pavel', 'Matloch Tadeusz'],
-    B: ['Bruk Tomáš', 'Šedivý Milan', 'Kolodziej Česlav', 'Telecký Jaroslav', 'Szopa Richard', 'Šulák Jan'],
-    C: ['Buda Boleslav', 'Marosz Daniel', 'Chrapek Jan', 'Blahoňovský Marek', 'Stonavský Luděk', 'Marosz Milan'],
-    D: ['Lisztwan Leszek', 'Paszek Česlav', 'Ott Jiří Domink', 'Bojko Dominik', 'Ebr Robert', 'Ebr Alexandr', 'Raszka Matěj']
-  };
   var VSICHNI = Object.keys(SOUPISKY);
 
   // za koho se v ukázce díváme
@@ -81,8 +75,7 @@
   function vychoziStav() {
     var clenove = {};
     VSICHNI.forEach(function (j) {
-      var domov = TYMY_ABCD.filter(function (t) { return DOMOV[t].indexOf(j) >= 0; })[0];
-      clenove[j] = { role: 'clen', domov: domov, ucet: hash(j) % 4 !== 0 };
+      clenove[j] = { role: 'clen', ucet: hash(j) % 4 !== 0 };
     });
     clenove['Šulák Jan'].role = 'clen';     // výchozí pohled „Člen“ (přepínač ho mění na admina)
     clenove['Bruk Tomáš'].role = 'spravce';
@@ -90,7 +83,7 @@
     var odp = {};
     UDALOSTI.forEach(function (u) {
       odp[u.id] = {};
-      var kdo = u.druh === 'trenink' ? VSICHNI : DOMOV[u.tym];
+      var kdo = u.druh === 'trenink' ? VSICHNI : hracTymu(u.tym);
       kdo.forEach(function (j) { var o = vymyslena(u.id, j, u.druh === 'trenink'); if (o) odp[u.id][j] = o; });
     });
     ['Šulák Jan', 'Telecký Jaroslav', 'Bruk Tomáš'].forEach(function (j) {   // „já“ ještě neodpověděl
@@ -102,7 +95,7 @@
       prihlasen: false, pohled: 'prehled', detail: null, persona: 'clen', filtrTym: '',
       clenove: clenove,
       kapitani: { A: 'Šedivý Radek', B: 'Telecký Jaroslav', C: 'Buda Boleslav', D: 'Lisztwan Leszek' },
-      odp: odp, sestavy: {}, zruseno: {}, prelozeno: {}, nahradnici: {},   // nahradnici[idZapasu] = true → kapitán požádal o výpomoc
+      odp: odp, sestavy: {}, zruseno: {}, prelozeno: {},
       ankety: [
         { id: 'a0', otazka: 'Kdy uděláme vánoční posezení?', vice: true, uzavre: 'Čt 17. 12. 20:00', autor: 'Bruk Tomáš', pro: '',
           moznosti: ['Pá 18. 12. od 18:00', 'So 19. 12. od 17:00', 'Ne 27. 12. od 16:00'],
@@ -125,18 +118,12 @@
   function mojeRole() { return stav.clenove[ja()].role; }
   function celyKlub() { return mojeRole() === 'spravce' || mojeRole() === 'admin'; }
   function mojeTymy() { return SOUPISKY[ja()].split(''); }
-  function domov(j) { return stav.clenove[j || ja()].domov; }
   function jsemKapitan(t) { return stav.kapitani[t] === ja(); }
   function ridimTym(t) { return celyKlub() || jsemKapitan(t); }
   function vidimTym(t) { return celyKlub() || mojeTymy().indexOf(t) >= 0; }
-  function nahradniciTymu(t) { return VSICHNI.filter(function (j) { return SOUPISKY[j].indexOf(t) >= 0 && domov(j) !== t; }); }
-  function hracTymu(t) { return VSICHNI.filter(function (j) { return domov(j) === t; }); }
-  // může „já“ na zápas odpovídat? (domovský tým, nebo náhradník, když kapitán požádal o výpomoc)
-  function odpovidam(u) {
-    if (u.druh === 'trenink') return true;
-    if (domov() === u.tym) return true;
-    return SOUPISKY[ja()].indexOf(u.tym) >= 0 && !!stav.nahradnici[u.id];
-  }
+  function hracTymu(t) { return VSICHNI.filter(function (j) { return SOUPISKY[j].indexOf(t) >= 0; }); }
+  // na zápas odpovídá každý, kdo je na soupisce týmu
+  function odpovidam(u) { return u.druh === 'trenink' || SOUPISKY[ja()].indexOf(u.tym) >= 0; }
   function zruseno(u) { return u.zruseno || stav.zruseno[u.id]; }
   function smimHlasovat(a) { return !a.pro || mojeTymy().indexOf(a.pro) >= 0 || celyKlub(); }
   function hlasoval(a) { return a.hlasy.some(function (h) { return h.indexOf(ja()) >= 0; }); }
@@ -183,22 +170,19 @@
   function kartaUdalosti(u, bezOdkazu) {
     var moje = stav.odp[u.id][ja()], zrus = zruseno(u), muzu = odpovidam(u);
     var s = stav.sestavy[u.id], horni = '';
-    if (u.druh === 'zapas' && s && s.potvrzena && (domov() === u.tym || s.hraci.indexOf(ja()) >= 0)) {
+    if (u.druh === 'zapas' && s && s.potvrzena && odpovidam(u)) {
       horni = s.hraci.indexOf(ja()) >= 0 ? '<span class="cl-hraje cl-hraje--ano">✓ Hraješ — sestava potvrzena</span>'
         : '<span class="cl-hraje cl-hraje--ne">Tentokrát nehraješ</span>';
     }
-    var stitek = u.druh === 'zapas' ? (domov() === u.tym ? 'tvůj tým' : SOUPISKY[ja()].indexOf(u.tym) >= 0 ? 'jsi náhradník' : 'přehled klubu') : '';
+    var stitek = u.druh === 'zapas' ? (muzu ? 'tvůj tým' : 'přehled klubu') : '';
     var volby = u.druh === 'trenink' ? [['ano', '✓ Přijdu'], ['ne', '✗ Nepřijdu']] : [['ano', '✓ Můžu'], ['mozna', '? Možná'], ['ne', '✗ Nemůžu']];
     var telo;
     if (zrus) telo = '<p class="cl-otazka"><strong>Zrušeno</strong> — trénink nebude.</p>';
     else if (muzu) {
-      telo = horni + '<p class="cl-otazka">' + (u.druh === 'trenink' ? 'Přijdeš?' : domov() === u.tym ? 'Můžeš hrát?' : 'Kapitán prosí o výpomoc — můžeš?') + '</p>' +
+      telo = horni + '<p class="cl-otazka">' + (u.druh === 'trenink' ? 'Přijdeš?' : 'Můžeš hrát?') + '</p>' +
         '<div class="cl-volby">' + volby.map(function (v) {
           return '<button type="button" class="cl-volba' + (moje === v[0] ? ' is-' + v[0] : '') + '" data-odp="' + u.id + '|' + v[0] + '">' + v[1] + '</button>';
         }).join('') + '</div>';
-    } else if (SOUPISKY[ja()].indexOf(u.tym) >= 0) {
-      telo = horni + '<p class="cl-otazka">Jsi na soupisce jako náhradník. Kapitán zatím o výpomoc nežádal.</p>' +
-        '<div class="cl-volby"><button type="button" class="cl-volba" data-odp="' + u.id + '|ano">🙋 Nabídnout výpomoc</button></div>';
     } else telo = '';
     return '<div class="cl-karta' + (muzu && !moje && !zrus ? ' is-ceka' : '') + (zrus ? ' is-zruseno' : '') + '">' +
       '<div class="cl-meta">' + (u.druh === 'trenink' ? '💪 Trénink' : '🏓 Zápas · <b>Tým ' + u.tym + '</b> · ' + SOUTEZ[u.tym] + ' · ' + stitek) + '</div>' +
@@ -259,7 +243,7 @@
   }
 
   function seznamZapasu() {
-    var poradi = [domov()].concat(TYMY_ABCD.filter(function (t) { return t !== domov(); })).filter(vidimTym);
+    var poradi = TYMY_ABCD.filter(vidimTym);
     if (poradi.indexOf(stav.filtrTym) < 0) stav.filtrTym = '';
     var html = '<div class="album-nav cl-filtr">' +
       [['', 'Všechny']].concat(TYMY_ABCD.filter(vidimTym).map(function (t) { return [t, 'Tým ' + t]; })).map(function (f) {
@@ -267,8 +251,7 @@
       }).join('') + '</div>';
     poradi.forEach(function (t) {
       if (stav.filtrTym && stav.filtrTym !== t) return;
-      var nadpis = 'Tým ' + t + ' · ' + SOUTEZ[t] + (t === domov() ? ' — domovský' : SOUPISKY[ja()].indexOf(t) >= 0 ? ' — náhradník' : '') +
-        (jsemKapitan(t) ? ' · kapitán' : '');
+      var nadpis = 'Tým ' + t + ' · ' + SOUTEZ[t] + (jsemKapitan(t) ? ' · jsi kapitán' : '');
       html += '<h3 class="cl-h">' + nadpis + '</h3>' + ZAPASY.filter(function (u) { return u.tym === t; }).map(function (u) { return kartaUdalosti(u); }).join('');
     });
     return html;
@@ -300,7 +283,7 @@
 
   function clenove() {
     var admin = mojeRole() === 'admin';
-    var html = '<p class="cl-pod" style="margin-top:-6px">Seznam hráčů ze soupisek STIS. Týmy jsou předvyplněné ze soupisek — určíš jen domovský tým, roli a kapitány.</p>';
+    var html = '<p class="cl-pod" style="margin-top:-6px">Seznam hráčů ze soupisek STIS. Týmy se berou ze soupisek — určíš jen roli a kapitány.</p>';
     if (admin) {
       html += '<div class="cl-karta"><p class="cl-nadpis">⚙️ Technická správa webu</p><p class="cl-pod" style="margin:0 0 10px">Vidí jen admin.</p>' +
         '<div class="cl-akce" style="margin-top:0"><a class="btn btn--sm btn--ghost" href="admin.html">Administrace webu</a>' +
@@ -323,10 +306,7 @@
         '<label>Role<select data-role-clena="' + esc(j) + '"' + (zamceno ? ' disabled title="Admina může změnit jen admin"' : '') + '>' + role.map(function (r) {
           return '<option value="' + r[0] + '"' + (c.role === r[0] ? ' selected' : '') + '>' + r[1] + '</option>';
         }).join('') + '</select></label>' +
-        '<label>Domovský tým<select data-domov="' + esc(j) + '">' + tymy.map(function (t) {
-          return '<option' + (c.domov === t ? ' selected' : '') + '>' + t + '</option>';
-        }).join('') + '</select></label>' +
-        '<div class="cl-clen__tymy">Na soupisce: ' + tymy.map(function (t) { return t === c.domov ? '<b>' + t + ' ★</b>' : t + ' (náhr.)'; }).join(' · ') + '</div>' +
+        '<div class="cl-clen__tymy">Na soupisce: <b>' + tymy.join(' · ') + '</b></div>' +
         '</div>' +
         '<div class="cl-clen__ucet">' + (c.ucet ? '<span>✓ účet aktivní</span>'
           : '<input type="email" placeholder="e-mail hráče" aria-label="E-mail"><button type="button" class="btn btn--sm" data-pozvat="' + esc(j) + '">Pozvat</button>') + '</div></div>';
@@ -364,22 +344,12 @@
         '<p class="cl-pod" style="margin:10px 0 0">Odpovědi hráčů se vynulují (nový termín se musí potvrdit znovu). ' +
         'Přeložení je potřeba dohodnout se soupeřem a nahlásit svazu — tady se tím jen informují hráči.</p></form>';
     }
-    var nahr = nahradniciTymu(u.tym), pozadano = !!stav.nahradnici[u.id];
-    var nahrAno = nahr.filter(function (j) { return o[j] === 'ano'; });
-    html += '<h3 class="cl-h">Náhradníci (na soupisce ' + u.tym + ', domovský tým jiný)</h3><div class="cl-karta">' +
-      (nahr.length ? nahr.map(function (j) {
-        return '<div class="cl-radek"><span>' + esc(kratce(j)) + ' <small style="color:var(--grey)">(domovský ' + domov(j) + ')</small></span><span>' +
-          (o[j] === 'ano' ? '✓ může vypomoct' : o[j] === 'ne' ? '✗ nemůže' : o[j] === 'mozna' ? '? možná' : pozadano ? 'bez odpovědi' : '—') + '</span></div>';
-      }).join('') : '<p class="cl-pod" style="margin:0">Tým nemá náhradníky.</p>') +
-      (ridim && nahr.length && !pozadano ? '<div class="cl-akce"><button type="button" class="btn btn--sm btn--ghost" data-pozadat="' + u.id + '">🙋 Požádat náhradníky o výpomoc</button></div>' : '') +
-      (pozadano ? '<p class="cl-pod" style="margin:10px 0 0">Kapitán požádal o výpomoc — náhradníci dostali upozornění.</p>' : '') + '</div>';
-
     var s = stav.sestavy[u.id] || { hraci: [], potvrzena: false };
     if (ridim) {
-      var kandidati = skup.ano.concat(skup.mozna).concat(nahrAno);
+      var kandidati = skup.ano.concat(skup.mozna);
       html += '<h3 class="cl-h">Sestava (' + (jsemKapitan(u.tym) ? 'jsi kapitán' : 'jako správce') + ' — 4 hráči)</h3><div class="cl-karta cl-sestava">' +
         kandidati.map(function (j) {
-          var poz = nahrAno.indexOf(j) >= 0 ? 'náhradník z týmu ' + domov(j) : o[j] === 'mozna' ? 'možná' : 'může';
+          var poz = (o[j] === 'mozna' ? 'možná' : 'může') + (SOUPISKY[j].length > 1 ? ' · soupiska ' + SOUPISKY[j].split('').join(', ') : '');
           return '<label><input type="checkbox" data-sestava="' + u.id + '" value="' + esc(j) + '"' + (s.hraci.indexOf(j) >= 0 ? ' checked' : '') + '> ' +
             esc(kratce(j)) + '<small>' + poz + '</small></label>';
         }).join('') +
@@ -449,15 +419,6 @@
       hlaska('Připomínka odeslána (upozornění v mobilu + e-mail)');
       setTimeout(function () { notifikace('Připomínka: potvrď prosím, jestli můžeš hrát zápas.'); }, 900); return;
     }
-    if (d.pozadat) {
-      u = udalost(d.pozadat); stav.nahradnici[u.id] = true;
-      nahradniciTymu(u.tym).forEach(function (j) {   // vymyšlené odpovědi náhradníků
-        if (j !== ja() && !stav.odp[u.id][j]) { var r = hash(u.id + j) % 4; if (r < 3) stav.odp[u.id][j] = r < 2 ? 'ano' : 'ne'; }
-      });
-      vykresli(); hlaska('Náhradníci dostali upozornění');
-      setTimeout(function () { notifikace('Tým ' + u.tym + ' prosí o výpomoc: ' + kdyDen(u) + ' ' + kdyCas(u) + ' (' + u.souper + ')'); }, 900);
-      return;
-    }
     if (d.potvrdit) {
       var s = stav.sestavy[d.potvrdit] || { hraci: [] };
       if (s.hraci.length !== 4) { hlaska('Vyberte přesně 4 hráče (vybráno ' + s.hraci.length + ')'); return; }
@@ -492,7 +453,6 @@
     }
     if (d.kapitan !== undefined) { stav.kapitani[d.kapitan] = t.value || null; vykresli(); hlaska('Kapitán týmu ' + d.kapitan + ' uložen'); return; }
     if (d.roleClena) { stav.clenove[d.roleClena].role = t.value; vykresli(); hlaska('Role uložena'); return; }
-    if (d.domov) { stav.clenove[d.domov].domov = t.value; vykresli(); hlaska('Domovský tým uložen'); }
   });
   $app.addEventListener('submit', function (e) {
     e.preventDefault();
