@@ -89,6 +89,9 @@
       // záložky podle rolí
       document.querySelectorAll('[data-obsah]').forEach(function (b) { b.hidden = !obsahRole; });
       $('tab-btn-clenove').hidden = !ridi;
+      // Data ze STIS jen admin (správce: aktuality, galerie, členové; editor: aktuality, galerie)
+      var admin = seznam.indexOf('admin') >= 0 || (!seznam.length && obsahRole === 'admin');
+      $('tab-btn-stis').hidden = !admin;
       if (!obsahRole) prepniZalozku('tab-clenove');
       if (obsahRole) {
         $('akt-form').elements.datum_text.value = dnes();

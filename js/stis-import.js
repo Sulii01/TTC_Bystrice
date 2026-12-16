@@ -126,11 +126,14 @@
 
   // ---------- přihlášení ----------
   function poPrihlaseni(user) {
-    return Promise.all([sb.rpc('moje_role'), sb.from('clenove').select('jmeno').eq('user_id', user.id).maybeSingle()]).then(function (v) {
+    return Promise.all([sb.rpc('moje_role'), sb.from('clenove').select('*').eq('user_id', user.id).maybeSingle()]).then(function (v) {
       if (v[0].error) throw v[0].error;
-      if (v[0].data !== 'admin' && v[0].data !== 'editor') {
+      // jen admin (role v tabulce clenove; starší účet bez řádku v clenove podle role_uzivatelu)
+      var c = v[1].data, role = c && c.schvaleno ? (Array.isArray(c.role) ? c.role : [c.role]) : [];
+      var admin = role.indexOf('admin') >= 0 || (!role.length && v[0].data === 'admin');
+      if (!admin) {
         ukaz(false);
-        $('login-msg').textContent = 'Tento účet nemá právo nahrávat data ze STIS (potřebuje roli editor, správce nebo admin).';
+        $('login-msg').textContent = 'Data ze STIS nahrává jen admin webu.';
         return;
       }
       ja = { id: user.id, jmeno: (v[1].data && v[1].data.jmeno) || user.email };

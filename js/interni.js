@@ -86,9 +86,9 @@
   function odpovidam(u) { return u.druh === 'trenink' || mojeTymy().indexOf(u.tym) >= 0; }
   var POPIS_ROLE = { admin: 'Admin', spravce: 'Správce klubu', editor: 'Editor' };
   // role, které jde přidělit (pořadí = pořadí zaškrtávátek); další role se přidají sem a do migrace
-  var ROLE = [['spravce', 'Správce klubu', 'celý klub v Interní, členové, aktuality a galerie'],
-              ['editor', 'Editor', 'aktuality, fotogalerie, data ze STIS'],
-              ['admin', 'Admin', 'všechno včetně přidělování role admin']];
+  var ROLE = [['spravce', 'Správce klubu', 'celý klub v Interní, členové, aktuality a fotogalerie'],
+              ['editor', 'Editor', 'aktuality a fotogalerie'],
+              ['admin', 'Admin', 'všechno včetně dat ze STIS a přidělování role admin']];
   function popisRole(c) {
     var kap = D.kapitani.filter(function (k) { return k.user_id === c.user_id; }).map(function (k) { return k.tym; });
     var p = roleList(c).map(function (r) { return POPIS_ROLE[r] || r; });

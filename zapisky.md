@@ -428,9 +428,9 @@ e-mailového serveru pošle jen pár za hodinu).
 - Tlačítko „Správa“ se teď jmenuje **Správa webu**.
 
 **Role** (Správa → Členové, zaškrtávátka; člověk jich může mít víc; změny rolí a kapitánů se uloží až tlačítkem **Uložit změny** v liště dole):
-- *Editor* — aktuality, fotogalerie, data ze STIS.
-- *Správce klubu* — celý klub v Interní, členové, a také aktuality a galerie.
-- *Admin* — všechno; jen admin může roli admin dát nebo odebrat.
+- *Editor* — aktuality a fotogalerie.
+- *Správce klubu* — celý klub v Interní, členové, a také aktuality a fotogalerie.
+- *Admin* — všechno včetně Dat ze STIS; jen admin může roli admin dát nebo odebrat.
 - Bez role = člen. Kapitán se nastavuje u týmu (Kapitáni týmů).
 
 **Tréninky** (Interní → Tréninky, smí správce a admin): kalendář po měsících (žlutě tréninky, šedě zrušené).
