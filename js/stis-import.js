@@ -58,7 +58,8 @@
       [/^\/soupisky\/.*\/soutez-(\d+)/, 'soupiska/$1', 'Soupiska'],
       [/^\/hrac-(\d+)/, 'hrac/$1', 'Stránka hráče'],
       [/^\/zapis\/.*\/utkani-(\d+)/, 'zapis/$1', 'Zápis o utkání'],
-      [/^\/oddil-(\d+)/, 'oddil/$1', 'Stránka oddílu (seznam hráčů)']
+      [/^\/oddil-(\d+)/, 'oddil/$1', 'Stránka oddílu (seznam hráčů)'],
+      [/^\/adresar\/.*\/soutez-(\d+)/, 'adresar/$1', 'Adresář soutěže (kontakty, herny)']
     ];
     for (var i = 0; i < pravidla.length; i++) {
       var m = pravidla[i][0].exec(cesta);

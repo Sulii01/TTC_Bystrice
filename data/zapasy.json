@@ -9,7 +9,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "5:10",
-"zapis": "674674"
+"zapis": "674674",
+"misto": "Tělocvična ZŠ Kozlovice č.p.186"
 },
 {
 "klic": "A-2",
@@ -21,7 +22,8 @@
 "hoste": "KST Brušperk C",
 "doma": true,
 "vysledek": "6:10",
-"zapis": "674677"
+"zapis": "674677",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-3",
@@ -33,7 +35,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "10:2",
-"zapis": "674687"
+"zapis": "674687",
+"misto": "Dobrá 961, 739 51 Dobrá"
 },
 {
 "klic": "A-4",
@@ -45,7 +48,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "10:3",
-"zapis": "674688"
+"zapis": "674688",
+"misto": "Pstruží 104 , 73911 Pstruží"
 },
 {
 "klic": "A-5",
@@ -57,7 +61,8 @@
 "hoste": "Sokol Metylovice / Lhotka",
 "doma": true,
 "vysledek": "6:10",
-"zapis": "674699"
+"zapis": "674699",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-6",
@@ -69,7 +74,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "10:3",
-"zapis": "674701"
+"zapis": "674701",
+"misto": "Hnojník PZŠ"
 },
 {
 "klic": "A-7",
@@ -81,7 +87,8 @@
 "hoste": "SK Smilovice",
 "doma": true,
 "vysledek": "5:10",
-"zapis": "674710"
+"zapis": "674710",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-9",
@@ -93,7 +100,8 @@
 "hoste": "Sokol Staré Město",
 "doma": true,
 "vysledek": "10:3",
-"zapis": "674721"
+"zapis": "674721",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-10",
@@ -105,7 +113,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "10:5",
-"zapis": "674727"
+"zapis": "674727",
+"misto": "Hala TJ Sokol Krmelín"
 },
 {
 "klic": "A-11",
@@ -117,7 +126,8 @@
 "hoste": "Orel Paskov B",
 "doma": true,
 "vysledek": "5:10",
-"zapis": "674732"
+"zapis": "674732",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-12",
@@ -129,7 +139,8 @@
 "hoste": "ST Kozlovice B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-13",
@@ -141,7 +152,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "A-14",
@@ -153,7 +165,8 @@
 "hoste": "TTC WS Slezan F-M B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-15",
@@ -165,7 +178,8 @@
 "hoste": "SK Slavoj Pstruží",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-16",
@@ -177,7 +191,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "A-17",
@@ -189,7 +204,8 @@
 "hoste": "SSK Komorní Lhotka B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-18",
@@ -201,7 +217,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "A-20",
@@ -213,7 +230,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "A-21",
@@ -225,7 +243,8 @@
 "hoste": "Sokol Krmelín",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "A-22",
@@ -237,7 +256,8 @@
 "hoste": "TTC Bystřice",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "B-1",
@@ -249,7 +269,8 @@
 "hoste": "Sokol Palkovice",
 "doma": true,
 "vysledek": "10:8",
-"zapis": "672267"
+"zapis": "672267",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-2",
@@ -261,7 +282,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "10:6",
-"zapis": "672277"
+"zapis": "672277",
+"misto": "Ropice 95, 739 56"
 },
 {
 "klic": "B-3",
@@ -273,7 +295,8 @@
 "hoste": "Sokol Dobrá",
 "doma": true,
 "vysledek": "5:10",
-"zapis": "672278"
+"zapis": "672278",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-4",
@@ -285,7 +308,8 @@
 "hoste": "Sokol Metylovice / Lhotka B",
 "doma": true,
 "vysledek": "2:10",
-"zapis": "672289"
+"zapis": "672289",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-5",
@@ -297,7 +321,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "9:9",
-"zapis": "672291"
+"zapis": "672291",
+"misto": "Skalice,61 Frýdek-Místek"
 },
 {
 "klic": "B-6",
@@ -309,7 +334,8 @@
 "hoste": "TTC FRÝDLANT C",
 "doma": true,
 "vysledek": "7:10",
-"zapis": "672300"
+"zapis": "672300",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-7",
@@ -321,7 +347,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "10:0",
-"zapis": "672304"
+"zapis": "672304",
+"misto": ""
 },
 {
 "klic": "B-8",
@@ -333,7 +360,8 @@
 "hoste": "Orel Paskov C",
 "doma": true,
 "vysledek": "2:10",
-"zapis": "672311"
+"zapis": "672311",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-9",
@@ -345,7 +373,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "10:2",
-"zapis": "672317"
+"zapis": "672317",
+"misto": "Dobrá 961, 739 51 Dobrá"
 },
 {
 "klic": "B-10",
@@ -357,7 +386,8 @@
 "hoste": "SK Frýdlant",
 "doma": true,
 "vysledek": "10:1",
-"zapis": "672322"
+"zapis": "672322",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-11",
@@ -369,7 +399,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "5:10",
-"zapis": "672330"
+"zapis": "672330",
+"misto": "Hala Maja Vendryně"
 },
 {
 "klic": "B-12",
@@ -381,7 +412,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "B-13",
@@ -393,7 +425,8 @@
 "hoste": "Sokol Ropice",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-14",
@@ -405,7 +438,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "B-15",
@@ -417,7 +451,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "B-16",
@@ -429,7 +464,8 @@
 "hoste": "Sokol Skalice",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-17",
@@ -441,7 +477,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "B-18",
@@ -453,7 +490,8 @@
 "hoste": "TŽ Třinec E",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-19",
@@ -465,7 +503,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "B-20",
@@ -477,7 +516,8 @@
 "hoste": "TTC WS Frýdek-Místek C",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "B-21",
@@ -489,7 +529,8 @@
 "hoste": "TTC Bystřice B",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "B-22",
@@ -501,7 +542,8 @@
 "hoste": "TTC Třinec",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-1",
@@ -513,7 +555,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "7:11",
-"zapis": "672666"
+"zapis": "672666",
+"misto": "SSC Myslík 118"
 },
 {
 "klic": "C-2",
@@ -525,7 +568,8 @@
 "hoste": "Slavoj Pstruží B",
 "doma": true,
 "vysledek": "16:2",
-"zapis": "672669"
+"zapis": "672669",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-3",
@@ -537,7 +581,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "11:7",
-"zapis": "672679"
+"zapis": "672679",
+"misto": "Ropice 95, 739 56"
 },
 {
 "klic": "C-4",
@@ -549,7 +594,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "7:11",
-"zapis": "672680"
+"zapis": "672680",
+"misto": "Návsí 1165"
 },
 {
 "klic": "C-5",
@@ -561,7 +607,8 @@
 "hoste": "SK Smilovice C",
 "doma": true,
 "vysledek": "2:16",
-"zapis": "672691"
+"zapis": "672691",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-6",
@@ -573,7 +620,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "5:13",
-"zapis": "672693"
+"zapis": "672693",
+"misto": "Tělocvična ZŠ Písek č.p. 184"
 },
 {
 "klic": "C-7",
@@ -585,7 +633,8 @@
 "hoste": "ST Kozlovice D",
 "doma": true,
 "vysledek": "12:6",
-"zapis": "672702"
+"zapis": "672702",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-8",
@@ -597,7 +646,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "9:9",
-"zapis": "672706"
+"zapis": "672706",
+"misto": "ZŠ Milíkov 104"
 },
 {
 "klic": "C-9",
@@ -609,7 +659,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "5:13",
-"zapis": "672713"
+"zapis": "672713",
+"misto": "Dobrá 961, 739 51 Dobrá"
 },
 {
 "klic": "C-10",
@@ -621,7 +672,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "13:5",
-"zapis": "672719"
+"zapis": "672719",
+"misto": "Sokolovna Metylovice"
 },
 {
 "klic": "C-11",
@@ -633,7 +685,8 @@
 "hoste": "SSK Komorní Lhotka D",
 "doma": true,
 "vysledek": "12:6",
-"zapis": "672724"
+"zapis": "672724",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-12",
@@ -645,7 +698,8 @@
 "hoste": "Sokol Myslík",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-13",
@@ -657,7 +711,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "C-14",
@@ -669,7 +724,8 @@
 "hoste": "Sokol Ropice D",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-15",
@@ -681,7 +737,8 @@
 "hoste": "SK Návsí B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-16",
@@ -693,7 +750,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "C-17",
@@ -705,7 +763,8 @@
 "hoste": "KST Písek B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-18",
@@ -717,7 +776,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "C-19",
@@ -729,7 +789,8 @@
 "hoste": "TJ Milíkov / Dol. Lomná B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-20",
@@ -741,7 +802,8 @@
 "hoste": "TTC WS Frýdek-Místek F",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-21",
@@ -753,7 +815,8 @@
 "hoste": "Sokol Metylovice / Lhotka D",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "C-22",
@@ -765,7 +828,8 @@
 "hoste": "TTC Bystřice C",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "D-1",
@@ -777,7 +841,8 @@
 "hoste": "ST Kozlovice E",
 "doma": true,
 "vysledek": "18:0",
-"zapis": "676269"
+"zapis": "676269",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-2",
@@ -789,7 +854,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "5:13",
-"zapis": "676279"
+"zapis": "676279",
+"misto": "návsí hala"
 },
 {
 "klic": "D-3",
@@ -801,7 +867,8 @@
 "hoste": "SK Návsí D",
 "doma": true,
 "vysledek": "9:9",
-"zapis": "676280"
+"zapis": "676280",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-4",
@@ -813,7 +880,8 @@
 "hoste": "TJ Oldřichovice C",
 "doma": true,
 "vysledek": "11:7",
-"zapis": "676291"
+"zapis": "676291",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-5",
@@ -825,7 +893,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "3:15",
-"zapis": "676293"
+"zapis": "676293",
+"misto": "TJ Beskyd Líštná"
 },
 {
 "klic": "D-6",
@@ -837,7 +906,8 @@
 "hoste": "SK Smilovice D",
 "doma": true,
 "vysledek": "9:9",
-"zapis": "676302"
+"zapis": "676302",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-7",
@@ -849,7 +919,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "9:9",
-"zapis": "676306"
+"zapis": "676306",
+"misto": "Tělocvična ZŠ Dobrá"
 },
 {
 "klic": "D-8",
@@ -861,7 +932,8 @@
 "hoste": "Sokol Ropice E",
 "doma": true,
 "vysledek": "12:6",
-"zapis": "676313"
+"zapis": "676313",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-9",
@@ -873,7 +945,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "17:1",
-"zapis": "676319"
+"zapis": "676319",
+"misto": "Staré Město FM; Jamnická 271"
 },
 {
 "klic": "D-10",
@@ -885,7 +958,8 @@
 "hoste": "TTC WS Frýdek-Místek G",
 "doma": true,
 "vysledek": "18:0",
-"zapis": "676324"
+"zapis": "676324",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-11",
@@ -897,7 +971,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "4:14",
-"zapis": "676332"
+"zapis": "676332",
+"misto": "SSC Myslík 118"
 },
 {
 "klic": "D-12",
@@ -909,7 +984,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "D-13",
@@ -921,7 +997,8 @@
 "hoste": "SK Návsí C",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-14",
@@ -933,7 +1010,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "D-15",
@@ -945,7 +1023,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "D-16",
@@ -957,7 +1036,8 @@
 "hoste": "Beskyd Líštná B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-17",
@@ -969,7 +1049,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "D-18",
@@ -981,7 +1062,8 @@
 "hoste": "Sokol Dobrá D",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-19",
@@ -993,7 +1075,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "D-20",
@@ -1005,7 +1088,8 @@
 "hoste": "Sokol Staré Město C",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 },
 {
 "klic": "D-21",
@@ -1017,7 +1101,8 @@
 "hoste": "TTC Bystřice D",
 "doma": false,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": ""
 },
 {
 "klic": "D-22",
@@ -1029,6 +1114,7 @@
 "hoste": "Sokol Myslík B",
 "doma": true,
 "vysledek": "",
-"zapis": ""
+"zapis": "",
+"misto": "ZŠ Bystřice"
 }
 ]

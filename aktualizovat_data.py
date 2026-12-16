@@ -85,6 +85,7 @@ def klic_stranky(path):
         (r"^/hrac-(\d+)", "hrac/{0}"),
         (r"^/zapis/.*/utkani-(\d+)", "zapis/{0}"),
         (r"^/oddil-(\d+)", "oddil/{0}"),
+        (r"^/adresar/.*/soutez-(\d+)", "adresar/{0}"),
     ]
     for rx, fmt in rules:
         m = re.search(rx, path)
@@ -599,6 +600,8 @@ def uloz_potrebne_stranky(hraci, zapisy):
              "url": f"{BASE}/tabulka/svaz-{sv}/rocnik-{r}/soutez-{so}"},
             {"klic": f"soupiska/{so}", "skupina": "obcas", "popis": f"Tým {l} — soupiska",
              "url": f"{BASE}/soupisky/svaz-{sv}/rocnik-{r}/soutez-{so}"},
+            {"klic": f"adresar/{so}", "skupina": "obcas", "popis": f"Tým {l} — adresář soutěže (kontakty, herny)",
+             "url": f"{BASE}/adresar/svaz-{sv}/rocnik-{r}/soutez-{so}"},
         ]
     polozky.append({"klic": f"oddil/{NAS_ODDIL}", "skupina": "obcas", "popis": "Oddíl — seznam všech hráčů klubu",
                     "url": f"{BASE}/oddil-{NAS_ODDIL}/svaz-{SVAZ}/rocnik-{ROCNIK}"})
@@ -651,7 +654,32 @@ def zapasy_z_rozpisu(html, tym):
     return zapasy
 
 
+NASE_HERNA = "ZŠ Bystřice"
+
+
+def mista_z_zapisu():
+    # Kde jednotlivá družstva hrají doma — podle „místa“ v zápisech jejich domácích utkání
+    # (nejčastější zápis vyhrává). Pro naše družstva vždy NASE_HERNA.
+    from collections import Counter
+    pocty = {}
+    zap_dir = os.path.join(ROOT, "data", "zapisy")
+    for f in os.listdir(zap_dir) if os.path.isdir(zap_dir) else []:
+        if not f[0].isdigit() or not f.endswith(".json"):
+            continue
+        try:
+            d = json.loads(load(os.path.join(zap_dir, f)))
+            nazev, misto = d["domaci"]["nazev"], (d.get("misto") or "").strip()
+        except (ValueError, KeyError, TypeError):
+            continue
+        if misto and "\\" not in misto:
+            pocty.setdefault(nazev, Counter())[misto] += 1
+    return {k: c.most_common(1)[0][0] for k, c in pocty.items()}
+
+
 def uloz_zapasy(zapasy):
+    mista = mista_z_zapisu()
+    for z in zapasy:
+        z["misto"] = NASE_HERNA if z["doma"] else mista.get(z["domaci"], "")
     text = json.dumps(zapasy, ensure_ascii=False, indent=0)
     path = os.path.join(ROOT, "data", "zapasy.json")
     if (load(path) if os.path.exists(path) else None) != text:
@@ -761,6 +789,17 @@ def main():
             if pid not in hraci and _cell_text(jmeno):
                 hraci[pid] = {"stis_cesta": cesta, "tymy": [], "jmeno": _cell_text(jmeno)}
         print(f"\nOddíl: {len(hraci) - pred} hráčů navíc (letos mimo soupisky našich družstev)")
+
+    # adresáře soutěží (kontakty, herny) — zatím se jen ukládají jako vzor pro budoucí zpracování
+    vzor_dir = os.path.join(ROOT, "data", "stis-vzor")
+    for team in TEAMS:
+        adr = fetch(opener, f"/adresar/svaz-{SVAZ}/rocnik-{ROCNIK}/soutez-{team['soutez']}")
+        if adr:
+            os.makedirs(vzor_dir, exist_ok=True)
+            path = os.path.join(vzor_dir, f"adresar-{team['soutez']}.html")
+            if (load(path) if os.path.exists(path) else None) != adr:
+                save(path, adr)
+                print(f"Adresář soutěže {team['soutez']}: uložen vzor")
 
     # detaily hráčů (stránka hrac.html čte data/hraci/ID.json)
     aktualizuj_hrace(opener, hraci)

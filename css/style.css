@@ -1054,3 +1054,30 @@ table.tabulka tr.tabulka--nas td{ color: var(--yellow); font-weight: 600; }
   .cl-dny label{ display: flex; gap: 6px; align-items: center; color: var(--white); margin: 0; padding: 6px 10px; border: 1px solid var(--card-border); border-radius: 999px; }
   .cl-varovani{ color: var(--danger); font-size: .78rem; margin-left: 6px; }
   .cl-prazdne{ color: var(--grey); font-size: .9rem; }
+
+/* karta zápasu / tréninku: výrazný termín uprostřed + hlasování jako ve WhatsAppu */
+.cl-termin{ text-align: center; padding: 6px 0 14px; }
+.cl-termin__den{ font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1.05rem; letter-spacing: .06em; color: var(--white); }
+.cl-termin__cas{ font-family: 'Oswald', sans-serif; font-size: 2.4rem; line-height: 1.05; color: var(--yellow); font-weight: 700; }
+.cl-termin__tymy{ font-weight: 700; margin-top: 6px; }
+.cl-termin__misto{ color: var(--grey); font-size: .88rem; margin-top: 4px; }
+.cl-termin__misto a{ color: var(--grey); border-bottom: 1px dashed var(--grey-dark); }
+.cl-termin__misto a:hover{ color: var(--yellow); }
+.cl-horni{ text-align: center; margin-bottom: 8px; }
+.cl-wa{ display: grid; gap: 4px; }
+.cl-wa__volba{ display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--white); font: inherit; padding: 8px 2px; cursor: default; }
+button.cl-wa__volba{ cursor: pointer; border-radius: 10px; }
+button.cl-wa__volba:hover{ background: rgba(255,255,255,.04); }
+.cl-wa__radek{ display: flex; align-items: center; gap: 10px; }
+.cl-wa__radek .chk{ width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--grey-dark); flex: 0 0 auto; }
+.cl-wa__volba.is-moje .chk{ background: var(--yellow); border-color: var(--yellow); box-shadow: inset 0 0 0 3px var(--card); }
+.cl-wa__txt{ font-weight: 600; flex: 1 1 auto; }
+.cl-wa__lide{ display: flex; }
+.cl-wa__lide i{ font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: #2b2b2b; border: 2px solid var(--card);
+  margin-left: -7px; font-size: .62rem; font-weight: 700; display: grid; place-items: center; color: var(--yellow); text-transform: uppercase; }
+.cl-wa__n{ min-width: 18px; text-align: right; color: var(--grey); font-weight: 600; }
+.cl-wa__bar{ display: block; height: 7px; border-radius: 999px; background: #2a2a2a; margin: 7px 0 0 30px; overflow: hidden; }
+.cl-wa__bar span{ display: block; height: 100%; border-radius: 999px; background: var(--yellow); transition: width .3s; }
+.cl-wa__detail{ display: block; width: calc(100% + 36px); margin: 12px -18px -16px; padding: 12px; background: none; border: 0;
+  border-top: 1px solid var(--card-border); color: var(--yellow); font: inherit; font-weight: 600; cursor: pointer; border-radius: 0 0 var(--radius) var(--radius); }
+.cl-wa__detail:hover{ background: rgba(255,230,0,.06); }

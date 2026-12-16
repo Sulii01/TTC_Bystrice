@@ -124,7 +124,7 @@
       var id = 'z:' + z.klic, zm = D.zmeny[id];
       var datum = zm ? zm.datum : z.datum, cas = zm ? hezkyCas(zm.cas) : z.cas;
       if (datum < od) return;
-      seznam.push({ id: id, druh: 'zapas', tym: z.tym, kolo: z.kolo, datum: datum, cas: cas, souper: z.doma ? z.hoste : z.domaci,
+      seznam.push({ id: id, druh: 'zapas', tym: z.tym, kolo: z.kolo, datum: datum, cas: cas, souper: z.doma ? z.hoste : z.domaci, misto: z.misto || '',
         doma: z.doma, puvodni: zm ? hezkyDen(z.datum) + ' ' + z.cas : '', duvod: zm ? zm.duvod : '', zmeneno: zm ? zm.zmeneno : null });
     });
     var rozvrh = D.nastaveni.treninky || {};
@@ -163,11 +163,33 @@
     var my = 'TTC Bystřice' + (u.tym === 'A' ? '' : ' ' + u.tym);
     return u.doma ? my + ' – ' + u.souper : u.souper + ' – ' + my;
   }
-  function souhrn(u) {
-    var o = odpovedi(u), c = { ano: 0, mozna: 0, ne: 0 }, nic = 0;
-    pozvani(u).forEach(function (p) { if (p.uid && o[p.uid]) c[o[p.uid]]++; else nic++; });
-    return c.ano + '× ' + (u.druh === 'trenink' ? 'přijde' : 'může') + ' · ' + (u.druh === 'trenink' ? '' : c.mozna + '× možná · ') +
-      c.ne + '× ne · ' + nic + ' bez odpovědi';
+  function inicialy(j) { var p = jmenoHezky(j).split(' '); return ((p[0] || '')[0] || '') + ((p[p.length - 1] || '')[0] || ''); }
+  function mapa(misto) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(misto); }
+  // výrazný blok uprostřed karty: den, čas, kdo s kým, kde
+  function termin(u) {
+    var misto = u.druh === 'trenink' ? u.misto : u.misto;
+    return '<div class="cl-termin"><div class="cl-termin__den">' + hezkyDen(u.datum) + '</div>' +
+      '<div class="cl-termin__cas">' + esc(u.cas) + '</div>' +
+      '<div class="cl-termin__tymy">' + esc(u.druh === 'trenink' ? 'Trénink' : nazev(u)) + '</div>' +
+      '<div class="cl-termin__misto">' + (u.druh === 'zapas' ? (u.doma ? '🏠 doma' : '🚗 venku') + (misto ? ' · ' : '') : '📍 ') +
+      (misto ? '<a href="' + mapa(misto) + '" target="_blank" rel="noopener">' + esc(misto) + '</a>' : (u.druh === 'zapas' ? '' : 'místo neuvedeno')) + '</div></div>';
+  }
+  // hlasování jako ve WhatsAppu: řádek = možnost, kolečko, kdo hlasoval, počet, pruh
+  function hlasovani(u, muzu) {
+    var o = odpovedi(u), moje = o[user.id];
+    var volby = u.druh === 'trenink' ? [['ano', 'Přijdu'], ['ne', 'Nepřijdu']] : [['ano', 'Můžu'], ['mozna', 'Možná'], ['ne', 'Nemůžu']];
+    var kdo = {}; volby.forEach(function (v) { kdo[v[0]] = []; });
+    Object.keys(o).forEach(function (uid) { var c = clen(uid); if (c && kdo[o[uid]]) kdo[o[uid]].push(c.jmeno); });
+    var celkem = Object.keys(o).filter(function (uid) { return kdo[o[uid]]; }).length || 1;
+    return '<div class="cl-wa">' + volby.map(function (v) {
+      var lide = kdo[v[0]], tag = muzu ? 'button type="button" data-odp="' + esc(u.id) + '|' + v[0] + '"' : 'div';
+      return '<' + tag + ' class="cl-wa__volba' + (moje === v[0] ? ' is-moje' : '') + '">' +
+        '<span class="cl-wa__radek"><span class="chk"></span><span class="cl-wa__txt">' + v[1] + '</span>' +
+        '<span class="cl-wa__lide" title="' + esc(lide.map(jmenoHezky).join(', ')) + '">' +
+        lide.slice(0, 3).map(function (j) { return '<i>' + esc(inicialy(j)) + '</i>'; }).join('') + '</span>' +
+        '<span class="cl-wa__n">' + lide.length + '</span></span>' +
+        '<span class="cl-wa__bar"><span style="width:' + Math.round(lide.length / celkem * 100) + '%"></span></span></' + (muzu ? 'button' : 'div') + '>';
+    }).join('') + '</div>';
   }
   function karta(u, vDetailu) {
     var o = odpovedi(u), moje = o[user.id], muzu = odpovidam(u), s = D.sestavy[u.id], horni = '';
@@ -177,19 +199,13 @@
     }
     if (u.puvodni) horni = '<span class="cl-hraje cl-hraje--prelozeno">⇄ Přeloženo z ' + esc(u.puvodni) + (u.duvod ? ' — ' + esc(u.duvod) : '') + '</span> ' + horni;
     if (u.pozn && !u.zruseno) horni += '<p class="cl-otazka">📌 ' + esc(u.pozn) + '</p>';
-    var volby = u.druh === 'trenink' ? [['ano', '✓ Přijdu'], ['ne', '✗ Nepřijdu']] : [['ano', '✓ Můžu'], ['mozna', '? Možná'], ['ne', '✗ Nemůžu']];
-    var telo = u.zruseno ? '<p class="cl-otazka"><strong>Zrušeno</strong>' + (u.pozn ? ' — ' + esc(u.pozn) : ' — trénink nebude.') + '</p>'
-      : horni + (muzu ? '<p class="cl-otazka">' + (u.druh === 'trenink' ? 'Přijdeš?' : 'Můžeš hrát?') + '</p><div class="cl-volby">' +
-        volby.map(function (v) {
-          return '<button type="button" class="cl-volba' + (moje === v[0] ? ' is-' + v[0] : '') + '" data-odp="' + esc(u.id) + '|' + v[0] + '">' + v[1] + '</button>';
-        }).join('') + '</div>' : '');
+    var telo = u.zruseno ? '<p class="cl-otazka" style="text-align:center"><strong>Zrušeno</strong>' + (u.pozn ? ' — ' + esc(u.pozn) : ' — trénink nebude.') + '</p>'
+      : (horni ? '<div class="cl-horni">' + horni + '</div>' : '') + hlasovani(u, muzu);
     return '<div class="cl-karta' + (muzu && !moje && !u.zruseno ? ' is-ceka' : '') + (u.zruseno ? ' is-zruseno' : '') + '">' +
       '<div class="cl-meta">' + (u.druh === 'trenink' ? '💪 Trénink' : '🏓 Zápas · <b>Tým ' + u.tym + '</b> · ' + SOUTEZ[u.tym] + ' · ' + esc(u.kolo) + '. kolo') + '</div>' +
-      '<p class="cl-nadpis">' + hezkyDen(u.datum) + ' ' + esc(u.cas) + (u.druh === 'zapas' ? ' · ' + (u.doma ? 'doma' : 'venku') : '') + '</p>' +
-      '<p class="cl-pod">' + esc(nazev(u)) + '</p>' + telo +
-      (vDetailu || u.zruseno ? '' : '<div class="cl-souhrn"><span>' + souhrn(u) + '</span><button type="button" class="cl-odkaz" data-detail="' + esc(u.id) + '">' +
-        (u.druh === 'zapas' && ridimTym(u.tym) ? 'Sestava a kdo může →' : u.druh === 'zapas' ? 'Kdo může →' : 'Kdo přijde →') + '</button></div>') +
-      (u.druh === 'trenink' && ridiKlub() && !vDetailu ? '<div class="cl-akce">' + (u.zruseno
+      termin(u) + telo +
+      (vDetailu || u.zruseno ? '' : '<button type="button" class="cl-wa__detail" data-detail="' + esc(u.id) + '">Detail</button>') +
+      (u.druh === 'trenink' && ridiKlub() && !vDetailu ? '<div class="cl-akce" style="justify-content:center">' + (u.zruseno
         ? '<button type="button" class="btn btn--sm btn--ghost" data-obnovit="' + u.datum + '">Obnovit trénink</button>'
         : '<button type="button" class="btn btn--sm btn--ghost" data-zrusit="' + u.datum + '">Zrušit trénink</button>') + '</div>' : '') +
       '</div>';
