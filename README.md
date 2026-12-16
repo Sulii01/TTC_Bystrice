@@ -148,7 +148,8 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
 9. **STIS zablokoval stahování (18. 11. 2026):** nejdřív chyba + e-mail při blokaci, pak náhrada
    tlačítkem „Poslat na web TTC“ + hodinové zpracování + týdenní kontrola stáří;
    pokus o vložení STIS (iframe) nefunguje → odstraněn.
-10. **Hráči klubu** (`hraci.html`) + nahrávání stránky oddílu (všech 31 hráčů, ne jen 24 ze soupisek).
+10. **Hráči klubu** (`hraci.html`). Hráči = jen ti ze soupisek A–D (24). Stránka oddílu na STIS uvádí i 7 dalších
+    registrovaných hráčů mimo soupisky — na přání uživatele (12/2026) se **nepoužívá**.
 
 11. **Filtr na stránce Data ze STIS** (druh stránky, tým) a **okamžité zpracování** po nahrání (spouštěč v Supabase).
 12. **„Poslat všechno“ jedním kliknutím** (bookmarklet v2, postupné nahrání všech potřebných stránek).
@@ -177,6 +178,4 @@ Vyzkoušeno a **nefunguje**: vložení STIS do webu přes `iframe` (okno zůstan
   po odpovědi upravit `fetch()` v `aktualizovat_data.py`.
 - **Fotky hráčů** — uživatel je bude přidávat ručně do `images/hraci/ID.jpg`.
 - **Tréninky a adresa herny** — v `index.html` (sekce „Přijďte si zahrát“) zakomentovaná místa na doplnění.
-- Stránku oddílu na STIS jsme neviděli zevnitř — parser bere všechny odkazy `/hrac-ID/`; kdyby se do
-  přehledu dostal hráč cizího oddílu, zpřesnit `oddil_html` v `aktualizovat_data.py`.
 - GitHub Actions hlásí zastaralý Node 20 u `actions/checkout@v4` a `actions/setup-python@v5` (jen varování).

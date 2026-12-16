@@ -533,13 +533,6 @@ def uloz_seznam_hracu(hraci=None):
         seznam.append({"id": d["id"], "jmeno": d.get("jmeno"), "tymy": d.get("tymy", []),
                        "str": (d.get("str") or {}).get("str"), "rok_narozeni": d.get("rok_narozeni"),
                        "dvouhry": akt.get("dvouhry")})
-    # hráči oddílu, jejichž stránku zatím nikdo nenahrál: aspoň jméno ze stránky oddílu
-    # (kvůli registraci do členské sekce a přehledu Hráči klubu)
-    znami = {h["id"] for h in seznam}
-    for pid, info in (hraci or {}).items():
-        if pid not in znami and info.get("jmeno"):
-            seznam.append({"id": pid, "jmeno": info["jmeno"], "tymy": info.get("tymy", []), "str": None,
-                           "rok_narozeni": None, "dvouhry": None, "bez_detailu": True})
     seznam.sort(key=lambda h: (-(h["str"] or 0), h["jmeno"] or ""))
     text = json.dumps(seznam, ensure_ascii=False, separators=(",", ":"))
     path = os.path.join(out_dir, "index.json")
@@ -603,8 +596,6 @@ def uloz_potrebne_stranky(hraci, zapisy):
             {"klic": f"adresar/{so}", "skupina": "obcas", "popis": f"Tým {l} — adresář soutěže (kontakty, herny)",
              "url": f"{BASE}/adresar/svaz-{sv}/rocnik-{r}/soutez-{so}"},
         ]
-    polozky.append({"klic": f"oddil/{NAS_ODDIL}", "skupina": "obcas", "popis": "Oddíl — seznam všech hráčů klubu",
-                    "url": f"{BASE}/oddil-{NAS_ODDIL}/svaz-{SVAZ}/rocnik-{ROCNIK}"})
     zap_dir = os.path.join(ROOT, "data", "zapisy")
     for zid, info in sorted(zapisy.items(), key=lambda x: x[0], reverse=True):
         ma_data = os.path.exists(os.path.join(zap_dir, f"{zid}.json"))
@@ -780,15 +771,6 @@ def main():
                     hraci[d["id"]] = {"stis_cesta": d["stis_url"].replace(BASE, ""), "tymy": d.get("tymy", [])}
                 except (ValueError, KeyError):
                     pass
-
-    # všichni hráči oddílu (i ti, kteří letos nejsou na soupisce žádného našeho družstva)
-    oddil_html = fetch(opener, f"/oddil-{NAS_ODDIL}/svaz-{SVAZ}/rocnik-{ROCNIK}")
-    if oddil_html:
-        pred = len(hraci)
-        for cesta, pid, jmeno in re.findall(r'<a[^>]*href="(/hrac-(\d+)/[^"]*)"[^>]*>(.*?)</a>', oddil_html, re.S):
-            if pid not in hraci and _cell_text(jmeno):
-                hraci[pid] = {"stis_cesta": cesta, "tymy": [], "jmeno": _cell_text(jmeno)}
-        print(f"\nOddíl: {len(hraci) - pred} hráčů navíc (letos mimo soupisky našich družstev)")
 
     # adresáře soutěží (kontakty, herny) — zatím se jen ukládají jako vzor pro budoucí zpracování
     vzor_dir = os.path.join(ROOT, "data", "stis-vzor")

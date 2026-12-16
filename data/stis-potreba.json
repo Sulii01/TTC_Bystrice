@@ -96,12 +96,6 @@
 "url": "https://stis.ping-pong.cz/adresar/svaz-420802/rocnik-2026/soutez-6727"
 },
 {
-"klic": "oddil/420802047",
-"skupina": "obcas",
-"popis": "Oddíl — seznam všech hráčů klubu",
-"url": "https://stis.ping-pong.cz/oddil-420802047/svaz-420802/rocnik-2026"
-},
-{
 "klic": "zapis/676332",
 "skupina": "zapisy",
 "hotovo": true,
@@ -487,12 +481,6 @@
 "url": "https://stis.ping-pong.cz/hrac-43956/svaz-420802/rocnik-2026/soutez-6723"
 },
 {
-"klic": "hrac/46616",
-"skupina": "hraci",
-"popis": "Pail František",
-"url": "https://stis.ping-pong.cz/hrac-46616/svaz-420802/rocnik-2026"
-},
-{
 "klic": "hrac/53670",
 "skupina": "hraci",
 "popis": "Šedivý Radek",
@@ -529,34 +517,10 @@
 "url": "https://stis.ping-pong.cz/hrac-66770/svaz-420802/rocnik-2026/soutez-6722"
 },
 {
-"klic": "hrac/68385",
-"skupina": "hraci",
-"popis": "Zelenický Vít",
-"url": "https://stis.ping-pong.cz/hrac-68385/svaz-420802/rocnik-2026"
-},
-{
 "klic": "hrac/70193",
 "skupina": "hraci",
 "popis": "Šulák Jan",
 "url": "https://stis.ping-pong.cz/hrac-70193/svaz-420802/rocnik-2026/soutez-6723"
-},
-{
-"klic": "hrac/70194",
-"skupina": "hraci",
-"popis": "Witosz Hubert",
-"url": "https://stis.ping-pong.cz/hrac-70194/svaz-420802/rocnik-2026"
-},
-{
-"klic": "hrac/73003",
-"skupina": "hraci",
-"popis": "Szymík Daniel",
-"url": "https://stis.ping-pong.cz/hrac-73003/svaz-420802/rocnik-2026"
-},
-{
-"klic": "hrac/77776",
-"skupina": "hraci",
-"popis": "Cieslar Matěj",
-"url": "https://stis.ping-pong.cz/hrac-77776/svaz-420802/rocnik-2026"
 },
 {
 "klic": "hrac/84766",
@@ -569,18 +533,6 @@
 "skupina": "hraci",
 "popis": "Raszka Matěj",
 "url": "https://stis.ping-pong.cz/hrac-84767/svaz-420802/rocnik-2026/soutez-6722"
-},
-{
-"klic": "hrac/86624",
-"skupina": "hraci",
-"popis": "Bodzenta Ondřej",
-"url": "https://stis.ping-pong.cz/hrac-86624/svaz-420802/rocnik-2026"
-},
-{
-"klic": "hrac/87155",
-"skupina": "hraci",
-"popis": "Fojkes Matěj",
-"url": "https://stis.ping-pong.cz/hrac-87155/svaz-420802/rocnik-2026"
 },
 {
 "klic": "hrac/92338",
