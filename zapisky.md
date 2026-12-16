@@ -125,7 +125,7 @@ TTC Bystřice = Bystřice nad Olší, okres Frýdek-Místek, Moravskoslezský kr
 - **Oddíl STIS:** 420802047, svaz 420802 (OSST Frýdek-Místek), ročník 2026 (sezóna 2026/2027)
 - **Herna:** ZŠ Bystřice
 - **Klubový web:** ttc-bystrice.cz
-- **Klubový e-mail:** ttc.bystrice@seznam.cz, telefon +420 773 168 698
+- **Klubový e-mail:** ttc.bystrice@seznam.cz, telefon +420 776 772 200 (Tomáš Bruk, předseda klubu)
 - **Organizační pracovník klubu:** Tomáš Bruk
 
 | Tým | Soutěž | STIS soutěž | STIS družstvo | Organizační pracovník (STIS) |
