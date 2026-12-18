@@ -148,10 +148,12 @@
     if (s) poPrihlaseni(s.user).catch(function () { ukaz(false); });
     else ukaz(false);
   });
+  $('login-form').zustat.checked = window.ttcZustatPrihlasen();
   $('login-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
     $('login-msg').textContent = 'Přihlašuji…';
+    window.ttcZustatPrihlasen(f.zustat.checked);
     sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.heslo.value }).then(function (res) {
       if (res.error) throw res.error;
       f.heslo.value = ''; $('login-msg').textContent = '';

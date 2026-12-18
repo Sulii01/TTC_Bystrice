@@ -111,10 +111,12 @@
     else ukaz(false);
   });
 
+  $('login-form').zustat.checked = window.ttcZustatPrihlasen();
   $('login-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
     zprava('login-msg', 'Přihlašuji…', true);
+    window.ttcZustatPrihlasen(f.zustat.checked);
     sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.heslo.value })
       .then(function (res) {
         if (res.error) throw res.error;

@@ -422,6 +422,8 @@ e-mailového serveru pošle jen pár za hodinu).
   Členové (schvalování, role, kapitáni, rozvrh tréninků, registrační odkaz).
 - **+ Nový příspěvek** (vpravo nahoře): vybrat Aktualita nebo Fotky do galerie.
 - Přihlášení je jedno pro všechno a na zařízení zůstane (odhlásit: vpravo nahoře).
+- **Přihlášení** se po zavření prohlížeče samo odhlásí. Kdo chce zůstat přihlášený (vlastní mobil/počítač),
+  zaškrtne při přihlášení „Zůstat přihlášen i po zavření prohlížeče“. Na cizím počítači nezaškrtávat.
 - **Profil** (vpravo nahoře, na mobilu 👤): profilová fotka, odkaz na vlastní statistiky, změna e-mailu a hesla.
   Jméno ze soupisky si člověk vybírá jen jednou (při registraci); opravu udělá správce v Supabase
   (Table Editor → clenove → hrac_id a jmeno). Profilovky potřebují migraci 07.

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Správa webu — TTC Bystřice</title>
 <link rel="icon" type="image/png" href="images/Logo.png">
-<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body class="admin">
 
@@ -35,6 +35,7 @@
       <form id="login-form" class="admin__form">
         <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
         <label>Heslo<input type="password" name="heslo" autocomplete="current-password" required></label>
+        <label class="chk-radek chk-zustat"><input type="checkbox" name="zustat"> Zůstat přihlášen i po zavření prohlížeče (jen na vlastním zařízení)</label>
         <button type="submit" class="btn">Přihlásit se</button>
         <p class="admin__msg" id="login-msg" role="alert"></p>
       </form>
@@ -161,10 +162,10 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<script src="js/supabase-config.js?v=38"></script>
-<script src="js/interni-hlavicka.js?v=38"></script>
-<script src="js/interni.js?v=38"></script>
-<script src="js/sprava.js?v=38"></script>
+<script src="js/supabase-config.js?v=39"></script>
+<script src="js/interni-hlavicka.js?v=39"></script>
+<script src="js/interni.js?v=39"></script>
+<script src="js/sprava.js?v=39"></script>
 <div class="cl-toast" id="toast" role="status"></div>
 </body>
 </html>

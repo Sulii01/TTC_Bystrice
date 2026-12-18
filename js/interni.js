@@ -694,9 +694,9 @@
   // ---------- přihlášení, registrace, čekání ----------
   function obrazovkaPrihlaseni(zprava) {
     $app.innerHTML = '<div class="cl-login cl-karta"><h1 style="font-size:1.8rem">Interní</h1>' +
-      '<p class="cl-pod">Ankety na zápasy a tréninky, sestavy a klubové ankety. Přihlaste se svým účtem — na svém zařízení zůstanete přihlášeni.</p>' +
+      '<p class="cl-pod">Ankety na zápasy a tréninky, sestavy a klubové ankety. Přihlaste se svým účtem.</p>' +
       '<form id="login"><label>E-mail<input type="email" name="email" autocomplete="username" required></label>' +
-      '<label>Heslo<input type="password" name="heslo" autocomplete="current-password" required></label>' +
+      '<label>Heslo<input type="password" name="heslo" autocomplete="current-password" required></label>' + window.ttcZustatHtml() +
       '<button type="submit" class="btn" style="width:100%">Přihlásit se</button><p class="cl-msg" id="msg">' + esc(zprava || '') + '</p></form>' +
       '<div class="cl-odkazy"><button type="button" class="cl-odkaz" data-zapomenute>Zapomenuté heslo</button>' +
       (pozvanka ? '<button type="button" class="cl-odkaz" data-registrace>Nemám účet — registrace</button>' : '<span class="cl-pod" style="margin:0">Nemáte účet? Požádejte správce o registrační odkaz.</span>') +
@@ -979,6 +979,7 @@
     var f = e.target, r;
     if (f.id === 'login') {
       msg('Přihlašuji…', true);
+      window.ttcZustatPrihlasen(f.zustat.checked);
       sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.heslo.value }).then(function (res) {
         if (res.error) throw res.error;
         user = res.data.user; return start();
