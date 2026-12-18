@@ -23,7 +23,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
   pracovní větev `claude/nice-volta-gaw8ow` se jen srovná s `main` a pushne. Web se nasadí z `main` za 1–3 min.
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně **`v=39`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
+  (aktuálně **`v=40`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
 - **Ověřování před nasazením:** Chromium přes Playwright (`/opt/pw-browsers/chromium`), šířka 1280 i 390 px,
   žádné chyby v konzoli, žádné vodorovné přetékání (`scrollWidth`). Na STIS ani Supabase se z vývojového
   prostředí **nedostaneme** (proxy je blokuje) → Supabase se nahrazuje zkušební náhradou (Playwright `route`,
@@ -60,7 +60,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
 | `stis-import.html` + `js/stis-import.js` | Data ze STIS: bookmarklet „Poslat na web TTC“, „Poslat všechno“, přehled stránek k nahrání s filtrem (jen admin) |
 | `admin.html`, `clenove.html` | jen přesměrování na `sprava.html` / `interni.html` (staré odkazy, už rozeslané registrační odkazy) |
 | `clenove-ukazka.html` + `js/clenove-ukazka.js` | stará klikací ukázka Interní (vymyšlená data, nic neukládá, není nikde odkázaná) — jde smazat |
-| `js/supabase-config.js` | URL + veřejný klíč Supabase, buckety, `window.ttcSupabase()` = jeden společný klient pro Interní, Správu a STIS; úložiště přihlášení `ttcUloziste` (sessionStorage, se „Zůstat přihlášen“ localStorage) |
+| `js/supabase-config.js` | URL + veřejný klíč Supabase, buckety, `window.ttcSupabase()` = jeden společný klient pro Interní, Správu a STIS; úložiště přihlášení `ttcUloziste` (sessionStorage = do zavření prohlížeče) |
 | `js/obsah.js` | veřejné stránky: aktuality (více fotek), galerie, alba, „Přijďte si zahrát“ z `obsah_webu` |
 | `js/main.js` | mobilní menu (zavírá se po výběru i klepnutím mimo, hamburger pod 1000 px), lightbox s listováním (šipky, klávesy, swipe), proběhlé „nejbližší zápasy“ |
 | `css/style.css` | celý vzhled (barvy v `:root`), na konci sekce Interní/Správa (`.cl-…`, `.sprava-…`) |
@@ -160,9 +160,9 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
   soupisky (nebo „Nejsem v seznamu“) + e-mail + heslo → čeká na schválení (červené číslo u „Správa webu“ i u záložky Členové).
 - Jméno ze soupisky se vybírá **jen jednou**; opravu dělá správce (Supabase → Table Editor → `clenove`).
 - **Profil** (`interni.html#profil`): profilovka (i v kolečkách u hlasování), „Moje statistiky“ (`hrac.html?id=`),
-  změna e-mailu a hesla. Přihlášení je jedno pro Interní, Správu i STIS. **Po zavření prohlížeče se odhlásí** (sessionStorage);
-  kdo zaškrtne „Zůstat přihlášen“, zůstane přihlášený (localStorage `ttc-clenove`, příznak `ttc-zustat-prihlasen`).
-  Bez zaškrtnutí platí přihlášení jen v dané kartě — nová karta / okno (i okno Dat ze STIS z bookmarkletu) chce přihlásit znovu.
+  změna e-mailu a hesla. Přihlášení je jedno pro Interní, Správu i STIS. **Po zavření prohlížeče se odhlásí** (sessionStorage `ttc-clenove`,
+  volbu „Zůstat přihlášen“ uživatel nechtěl). Přihlášení platí jen v dané kartě — nová karta / okno
+  (i okno Dat ze STIS z bookmarkletu) chce přihlásit znovu.
 
 ### Interní
 - **Přehled:** co čeká na odpověď v příštích 30 dnech (+ červené číslo), už odpovězené.
@@ -228,7 +228,7 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
     Správě webu → Informace.
 21. Kompletní přepis README.md a nový CLAUDE.md (odkazuje na README).
 22. Členové mimo soupisky vidí v Interní Tréninky a klubové Ankety (migrace 11; `plnyClen()` / `maInterni()` / `jsemHost()` v `js/interni.js`).
-23. Odhlášení po zavření prohlížeče + zaškrtávátko „Zůstat přihlášen“ u všech tří přihlášení.
+23. Odhlášení po zavření prohlížeče (bez volby „Zůstat přihlášen“ — na přání uživatele odebrána).
 
 ---
 

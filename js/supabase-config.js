@@ -7,36 +7,15 @@ window.TTC_SUPABASE = {
   bucketAktuality: 'aktuality'  // fotky u aktualit
 };
 
-// Přihlášení: běžně jen do zavření prohlížeče (sessionStorage). Kdo při přihlášení zaškrtne
-// „Zůstat přihlášen“, zůstane přihlášený i po zavření (localStorage). Klíč „ttc-clenove…“.
-(function () {
-  var ZUSTAT = 'ttc-zustat-prihlasen';
-  function zustat() { try { return localStorage.getItem(ZUSTAT) === '1'; } catch (e) { return false; } }
-  window.ttcZustatPrihlasen = function (ano) {
-    if (ano === undefined) return zustat();
-    try { if (ano) localStorage.setItem(ZUSTAT, '1'); else localStorage.removeItem(ZUSTAT); } catch (e) { /* nic */ }
-  };
-  // bez „Zůstat přihlášen“ smazat starší trvalé přihlášení (z doby, kdy se pamatovalo vždy)
-  if (!zustat()) {
-    try {
-      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('ttc-clenove') === 0) localStorage.removeItem(k); });
-    } catch (e) { /* nic */ }
-  }
-  window.ttcUloziste = {
-    getItem: function (k) { try { return (zustat() ? localStorage : sessionStorage).getItem(k); } catch (e) { return null; } },
-    setItem: function (k, v) {
-      try { (zustat() ? localStorage : sessionStorage).setItem(k, v); (zustat() ? sessionStorage : localStorage).removeItem(k); } catch (e) { /* nic */ }
-    },
-    removeItem: function (k) {
-      try { localStorage.removeItem(k); } catch (e) { /* nic */ }
-      try { sessionStorage.removeItem(k); } catch (e) { /* nic */ }
-    }
-  };
-})();
-// zaškrtávátko pod heslem; nastaví se PŘED přihlášením, aby se relace uložila na správné místo
-window.ttcZustatHtml = function () {
-  return '<label class="chk-radek chk-zustat"><input type="checkbox" name="zustat"' + (window.ttcZustatPrihlasen() ? ' checked' : '') +
-    '> Zůstat přihlášen i po zavření prohlížeče (jen na vlastním zařízení)</label>';
+// Přihlášení platí jen do zavření prohlížeče (sessionStorage, klíč „ttc-clenove“).
+// Starší trvalé přihlášení z localStorage (i volba „Zůstat přihlášen“) se smaže.
+try {
+  Object.keys(localStorage).forEach(function (k) { if (k.indexOf('ttc-clenove') === 0 || k === 'ttc-zustat-prihlasen') localStorage.removeItem(k); });
+} catch (e) { /* nic */ }
+window.ttcUloziste = {
+  getItem: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  setItem: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* nic */ } },
+  removeItem: function (k) { try { sessionStorage.removeItem(k); } catch (e) { /* nic */ } }
 };
 
 // Jeden společný klient pro Interní, Správu a Data ze STIS — přihlášení platí na všech třech stránkách.

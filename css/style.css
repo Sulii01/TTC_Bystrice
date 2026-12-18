@@ -1197,7 +1197,3 @@ i.cl-avatar{ font-style: normal; }
 .sprava-info__radek{ display: grid; grid-template-columns: minmax(90px, 1fr) 2fr auto; gap: 8px; align-items: center; }
 .sprava-info__radek .btn{ padding: 8px 12px; }
 @media (max-width: 600px){ .sprava-info__radek{ grid-template-columns: 1fr auto; } .sprava-info__radek input[data-info=hodnota]{ grid-column: 1 / -1; grid-row: 2; } }
-
-/* „Zůstat přihlášen“ pod heslem (Interní, Správa webu, Data ze STIS) */
-.chk-zustat{ display: flex !important; flex-direction: row !important; gap: 10px; align-items: flex-start; font-size: .85rem; color: var(--grey); margin: 2px 0 14px; text-transform: none; letter-spacing: 0; font-weight: 400; }
-.chk-zustat input{ width: auto !important; margin: 3px 0 0 !important; flex: none; }
