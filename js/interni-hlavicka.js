@@ -8,7 +8,7 @@
   function zobraz(el, ano) { if (el) el.hidden = !ano; }
 
   function nastav(session) {
-    if (!session) { ['nav-novy', 'nav-sprava', 'nav-profil', 'nav-odhlasit', 'nav-interni'].forEach(function (id) { zobraz($(id), false); }); return; }
+    if (!session || window.ttcObnovaHesla) { ['nav-novy', 'nav-sprava', 'nav-profil', 'nav-odhlasit', 'nav-interni'].forEach(function (id) { zobraz($(id), false); }); return; }
     Promise.all([
       sb.from('clenove').select('*').eq('user_id', session.user.id).maybeSingle(),
       sb.rpc('moje_role')

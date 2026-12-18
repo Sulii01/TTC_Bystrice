@@ -23,7 +23,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
   pracovní větev `claude/nice-volta-gaw8ow` se jen srovná s `main` a pushne. Web se nasadí z `main` za 1–3 min.
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně **`v=42`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
+  (aktuálně **`v=43`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
 - **Ověřování před nasazením:** Chromium přes Playwright (`/opt/pw-browsers/chromium`), šířka 1280 i 390 px,
   žádné chyby v konzoli, žádné vodorovné přetékání (`scrollWidth`). Na STIS ani Supabase se z vývojového
   prostředí **nedostaneme** (proxy je blokuje) → Supabase se nahrazuje zkušební náhradou (Playwright `route`,
@@ -233,6 +233,7 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 22. Členové mimo soupisky vidí v Interní Tréninky a klubové Ankety (migrace 11; `plnyClen()` / `maInterni()` / `jsemHost()` v `js/interni.js`).
 23. Odhlášení po zavření prohlížeče (bez volby „Zůstat přihlášen“ — na přání uživatele odebrána).
 24. „Zapomenuté heslo?“ pod polem Heslo u všech tří přihlášení (`ttcZapomenuteHeslo()` v `js/supabase-config.js`; odkaz z e-mailu vede do Interní na nastavení nového hesla).
+25. Odkaz „nové heslo“ z e-mailu nepřihlásí rovnou: obrazovka Nové heslo (2× heslo) → uloží, odhlásí → přihlášení s předvyplněným e-mailem (`ttcObnovaHesla` v `js/supabase-config.js`, drží i po F5; Správa/STIS v tu chvíli přesměrují do Interní).
 
 ---
 

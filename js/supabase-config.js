@@ -7,6 +7,20 @@ window.TTC_SUPABASE = {
   bucketAktuality: 'aktuality'  // fotky u aktualit
 };
 
+// Odkaz z e-mailu „nové heslo“ (#…type=recovery): poznamenat hned, dřív než ho Supabase z adresy smaže
+// (a pamatovat si to v kartě, dokud si nové heslo nenastaví — i po F5)
+window.ttcObnovaHesla = /type=recovery/.test(location.hash);
+try {
+  if (window.ttcObnovaHesla) sessionStorage.setItem('ttc-obnova-hesla', '1');
+  else window.ttcObnovaHesla = sessionStorage.getItem('ttc-obnova-hesla') === '1';
+} catch (e) { /* nic */ }
+// rozdělané nastavení hesla se dokončí v Interní (jinde by byl člověk rovnou přihlášený)
+if (window.ttcObnovaHesla && /(sprava|stis-import)\.html/.test(location.pathname)) location.replace('interni.html');
+window.ttcObnovaHotova = function () {
+  window.ttcObnovaHesla = false;
+  try { sessionStorage.removeItem('ttc-obnova-hesla'); } catch (e) { /* nic */ }
+};
+
 // Přihlášení platí jen do zavření prohlížeče (sessionStorage, klíč „ttc-clenove“).
 // Starší trvalé přihlášení z localStorage (i volba „Zůstat přihlášen“) se smaže.
 try {

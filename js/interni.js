@@ -42,7 +42,7 @@
   var user = null, ja = null;        // přihlášený uživatel a jeho řádek v clenove
   var D = null;                       // načtená data
   var ui = { pohled: 'prehled', detail: null, filtrTym: '' };
-  var obnovaHesla = false;
+  var obnovaHesla = !!window.ttcObnovaHesla;   // přišel z odkazu „nové heslo“ v e-mailu
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -730,9 +730,13 @@
       '<div class="cl-odkazy"><button type="button" class="cl-odkaz" data-odhlasit>Odhlásit</button></div></div>';
   }
   function obrazovkaNoveHeslo() {
+    var em = user && user.email ? user.email : '';
     $app.innerHTML = '<div class="cl-login cl-karta"><h1 style="font-size:1.8rem">Nové heslo</h1>' +
-      '<form id="nove-heslo"><label>Nové heslo (aspoň 8 znaků)<input type="password" name="heslo" minlength="8" autocomplete="new-password" required></label>' +
-      '<button type="submit" class="btn" style="width:100%">Uložit heslo</button><p class="cl-msg" id="msg"></p></form></div>';
+      '<p class="cl-pod">Zadejte nové heslo' + (em ? ' pro účet <b style="color:var(--white)">' + esc(em) + '</b>' : '') + '. Potom se jím přihlásíte.</p>' +
+      '<form id="nove-heslo"><input type="email" name="email" autocomplete="username" value="' + esc(em) + '" hidden>' +
+      '<label>Nové heslo (aspoň 8 znaků)<input type="password" name="heslo" minlength="8" autocomplete="new-password" required></label>' +
+      '<label>Nové heslo znovu<input type="password" name="heslo2" minlength="8" autocomplete="new-password" required></label>' +
+      '<button type="submit" class="btn" style="width:100%">Uložit nové heslo</button><p class="cl-msg" id="msg"></p></form></div>';
   }
   function msg(text, dobre) { var m = document.getElementById('msg'); if (m) { m.textContent = text; m.classList.toggle('is-ok', !!dobre); } }
 
@@ -1061,8 +1065,19 @@
       return;
     }
     if (f.id === 'nove-heslo') {
-      sb.auth.updateUser({ password: f.heslo.value }).then(ok).then(function () { obnovaHesla = false; hlaska('Heslo změněno ✓'); start(); })
-        .catch(function (err) { msg('Nepovedlo se: ' + ((err && err.message) || err)); });
+      if (f.heslo.value !== f.heslo2.value) { msg('Hesla se neshodují.'); return; }
+      var email = f.email.value;
+      // po změně hesla odhlásit a ukázat přihlášení — člověk se přihlásí novým heslem
+      sb.auth.updateUser({ password: f.heslo.value }).then(ok).then(function () { return sb.auth.signOut(); }).then(function () {
+        obnovaHesla = false; window.ttcObnovaHotova(); user = ja = D = null;
+        obrazovkaPrihlaseni();
+        var p = $app.querySelector('#login [name=email]'); if (p) p.value = email;
+        msg('Heslo změněno ✓ Přihlaste se novým heslem.', true);
+      }).catch(function (err) {
+        var m = (err && err.message) || String(err);
+        if (/different from the old/i.test(m)) m = 'nové heslo musí být jiné než staré';
+        msg('Nepovedlo se: ' + m);
+      });
       return;
     }
     if (f.id === 'prelozit') {
