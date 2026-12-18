@@ -18,6 +18,17 @@ window.ttcUloziste = {
   removeItem: function (k) { try { sessionStorage.removeItem(k); } catch (e) { /* nic */ } }
 };
 
+// „Zapomenuté heslo?“ na Správě webu a v Datech ze STIS: odkaz z e-mailu otevře Interní, kde se nastaví nové heslo
+window.ttcZapomenuteHeslo = function (form, zprava) {
+  var em = (form.email.value || '').trim();
+  if (!em) { zprava('Napište nahoře svůj e-mail a klikněte znovu na „Zapomenuté heslo?“.'); return; }
+  var cil = location.origin + location.pathname.replace(/[^/]*$/, '') + 'interni.html';
+  window.ttcSupabase().auth.resetPasswordForEmail(em, { redirectTo: cil }).then(function (r) {
+    if (r.error) throw r.error;
+    zprava('Poslali jsme vám e-mail s odkazem na nastavení nového hesla.', true);
+  }).catch(function (err) { zprava('Nepovedlo se: ' + ((err && err.message) || err)); });
+};
+
 // Jeden společný klient pro Interní, Správu a Data ze STIS — přihlášení platí na všech třech stránkách.
 window.ttcSupabase = function () {
   if (!window.__ttcSb && window.supabase) {

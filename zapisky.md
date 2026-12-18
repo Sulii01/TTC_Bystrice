@@ -423,6 +423,7 @@ e-mailového serveru pošle jen pár za hodinu).
 - **+ Nový příspěvek** (vpravo nahoře): vybrat Aktualita nebo Fotky do galerie.
 - Přihlášení je jedno pro všechno a na zařízení zůstane (odhlásit: vpravo nahoře).
 - **Přihlášení** se po zavření prohlížeče samo odhlásí (platí jen v kartě, kde se člověk přihlásil).
+  Pod heslem je „Zapomenuté heslo?“: vyplnit e-mail, kliknout, v e-mailu otevřít odkaz a nastavit nové heslo.
 - **Profil** (vpravo nahoře, na mobilu 👤): profilová fotka, odkaz na vlastní statistiky, změna e-mailu a hesla.
   Jméno ze soupisky si člověk vybírá jen jednou (při registraci); opravu udělá správce v Supabase
   (Table Editor → clenove → hrac_id a jmeno). Profilovky potřebují migraci 07.

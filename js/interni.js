@@ -697,8 +697,9 @@
       '<p class="cl-pod">Ankety na zápasy a tréninky, sestavy a klubové ankety. Přihlaste se svým účtem.</p>' +
       '<form id="login"><label>E-mail<input type="email" name="email" autocomplete="username" required></label>' +
       '<label>Heslo<input type="password" name="heslo" autocomplete="current-password" required></label>' +
+      '<button type="button" class="cl-odkaz zapomenute-heslo" data-zapomenute>Zapomenuté heslo?</button>' +
       '<button type="submit" class="btn" style="width:100%">Přihlásit se</button><p class="cl-msg" id="msg">' + esc(zprava || '') + '</p></form>' +
-      '<div class="cl-odkazy"><button type="button" class="cl-odkaz" data-zapomenute>Zapomenuté heslo</button>' +
+      '<div class="cl-odkazy">' +
       (pozvanka ? '<button type="button" class="cl-odkaz" data-registrace>Nemám účet — registrace</button>' : '<span class="cl-pod" style="margin:0">Nemáte účet? Požádejte správce o registrační odkaz.</span>') +
       '</div></div>';
   }
@@ -784,7 +785,7 @@
     if ('prihlaseni' in d) { obrazovkaPrihlaseni(); return; }
     if ('zapomenute' in d) {
       var em = ($app.querySelector('[name=email]') || {}).value;
-      if (!em) { msg('Napište nahoře svůj e-mail a klikněte znovu na „Zapomenuté heslo“.'); return; }
+      if (!em) { msg('Napište nahoře svůj e-mail a klikněte znovu na „Zapomenuté heslo?“.'); return; }
       sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }).then(ok)
         .then(function () { msg('Poslali jsme vám e-mail s odkazem na nastavení nového hesla.', true); })
         .catch(function (err) { msg('Nepovedlo se: ' + ((err && err.message) || err)); });

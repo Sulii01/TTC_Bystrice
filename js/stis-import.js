@@ -148,6 +148,9 @@
     if (s) poPrihlaseni(s.user).catch(function () { ukaz(false); });
     else ukaz(false);
   });
+  $('zapomenute').addEventListener('click', function () {
+    window.ttcZapomenuteHeslo($('login-form'), function (t, dobre) { $('login-msg').textContent = t; $('login-msg').classList.toggle('is-ok', !!dobre); });
+  });
   $('login-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;

@@ -1197,3 +1197,6 @@ i.cl-avatar{ font-style: normal; }
 .sprava-info__radek{ display: grid; grid-template-columns: minmax(90px, 1fr) 2fr auto; gap: 8px; align-items: center; }
 .sprava-info__radek .btn{ padding: 8px 12px; }
 @media (max-width: 600px){ .sprava-info__radek{ grid-template-columns: 1fr auto; } .sprava-info__radek input[data-info=hodnota]{ grid-column: 1 / -1; grid-row: 2; } }
+
+/* „Zapomenuté heslo?“ pod polem Heslo (Interní, Správa webu, Data ze STIS) */
+.zapomenute-heslo{ display: block; align-self: flex-start; margin: -4px 0 14px; font-size: .85rem; }

@@ -111,6 +111,9 @@
     else ukaz(false);
   });
 
+  $('zapomenute').addEventListener('click', function () {
+    window.ttcZapomenuteHeslo($('login-form'), function (t, dobre) { zprava('login-msg', t, dobre); });
+  });
   $('login-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
