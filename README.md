@@ -59,7 +59,6 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
 | `js/interni-hlavicka.js` | hlavička Interní/Správy: vlevo logo (zpět na web), vpravo podle rolí „← Interní“, „+ Nový příspěvek“, „Správa webu“, „Profil“, „Odhlásit“ + červené číslo čekajících registrací |
 | `stis-import.html` + `js/stis-import.js` | Data ze STIS: bookmarklet „Poslat na web TTC“, „Poslat všechno“, přehled stránek k nahrání s filtrem (jen admin) |
 | `admin.html`, `clenove.html` | jen přesměrování na `sprava.html` / `interni.html` (staré odkazy, už rozeslané registrační odkazy) |
-| `clenove-ukazka.html` + `js/clenove-ukazka.js` | stará klikací ukázka Interní (vymyšlená data, nic neukládá, není nikde odkázaná) — jde smazat |
 | `js/supabase-config.js` | URL + veřejný klíč Supabase, buckety, `window.ttcSupabase()` = jeden společný klient pro Interní, Správu a STIS; úložiště přihlášení `ttcUloziste` (sessionStorage = do zavření prohlížeče) |
 | `js/obsah.js` | veřejné stránky: aktuality (více fotek), galerie, alba, „Přijďte si zahrát“ z `obsah_webu` |
 | `js/main.js` | mobilní menu (zavírá se po výběru i klepnutím mimo, hamburger pod 1000 px), lightbox s listováním (šipky, klávesy, swipe), proběhlé „nejbližší zápasy“ |
@@ -218,7 +217,7 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 9. STIS zablokoval stahování (18. 11. 2026) → bookmarklet „Poslat na web TTC“, hodinové zpracování, týdenní kontrola.
 10. Hráči klubu (`hraci.html`) — jen soupisky A–D (stránka oddílu se nepoužívá).
 11. Data ze STIS: filtr, okamžité zpracování po nahrání (spouštěč v Supabase), „Poslat všechno“.
-12. Klikací ukázka členské sekce (role, ankety, sestavy, přeložení) k předvedení na Vánočním večírku.
+12. Klikací ukázka členské sekce (role, ankety, sestavy, přeložení) k předvedení na Vánočním večírku (později smazána, viz 26).
 13. Členská sekce naostro: registrace jedním odkazem se schválením, odpovědi, sestavy, ankety.
 14. Karty zápasů jako anketa ve WhatsAppu, výrazný termín, místo s mapou; všechny zápasy sezóny.
 15. Administrace sloučena s Interní → **Interní + Správa webu**, víc rolí na člověka, „+ Nový příspěvek“,
@@ -235,6 +234,7 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 24. „Zapomenuté heslo?“ pod polem Heslo u všech tří přihlášení (`ttcZapomenuteHeslo()` v `js/supabase-config.js`; odkaz z e-mailu vede do Interní na nastavení nového hesla).
 25. Odkaz „nové heslo“ z e-mailu nepřihlásí rovnou: obrazovka Nové heslo (2× heslo) → uloží, odhlásí → přihlášení s předvyplněným e-mailem (`ttcObnovaHesla` v `js/supabase-config.js`, drží i po F5; Správa/STIS v tu chvíli přesměrují do Interní).
 
+26. Smazána stará klikací ukázka Interní (`clenove-ukazka.html`, `js/clenove-ukazka.js`).
 ---
 
 ## Otevřené věci
@@ -249,6 +249,5 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 - **Tým A:** v „Informacích o družstvu“ kontakt Radek Šedivý s číslem +420 773 168 698 — ověřit, zda je správné.
 - **Data ze STIS jen admin** hlídá zatím jen prohlížeč; případně zamknout i v databázi (politiky `stis_stranky`).
 - Případné přejmenování role „Správce klubu“ na „Správce“ (nabídnuto).
-- `clenove-ukazka.html` + `js/clenove-ukazka.js` jdou smazat (stará ukázka).
 - **Fotky hráčů** ručně do `images/hraci/ID.jpg`.
 - GitHub Actions hlásí zastaralý Node 20 u `actions/checkout@v4` a `actions/setup-python@v5` (jen varování).
