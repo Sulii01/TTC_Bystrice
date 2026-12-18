@@ -23,7 +23,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
   pracovní větev `claude/nice-volta-gaw8ow` se jen srovná s `main` a pushne. Web se nasadí z `main` za 1–3 min.
 - **GitHub:** přes `gh api` (REST). GraphQL / `gh pr` nefungují.
 - **Cache:** při změně CSS/JS zvednout `?v=N` u **všech** `<link>`/`<script>` ve všech `*.html`
-  (aktuálně **`v=41`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
+  (aktuálně **`v=42`**), jinak uživatel vidí starou verzi. Uživateli připomenout Ctrl+F5.
 - **Ověřování před nasazením:** Chromium přes Playwright (`/opt/pw-browsers/chromium`), šířka 1280 i 390 px,
   žádné chyby v konzoli, žádné vodorovné přetékání (`scrollWidth`). Na STIS ani Supabase se z vývojového
   prostředí **nedostaneme** (proxy je blokuje) → Supabase se nahrazuje zkušební náhradou (Playwright `route`,
@@ -113,6 +113,9 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
   (bez vlastního SMTP jde jen pár e-mailů za hodinu). Nový účet nic nevidí, dokud ho správce neschválí.
 - **Storage (veřejné pro čtení):** `galerie`, `aktuality`, `profily` (`profily/<user_id>/…`).
 - **Vault:** `github_token` (spouštění GitHub Actions po nahrání ze STIS).
+- **Authentication → URL Configuration:** Site URL `https://sulii01.github.io/TTC_Bystrice/interni.html`,
+  Redirect URLs `https://sulii01.github.io/TTC_Bystrice/**` — jinak odkazy z e-mailů (nové heslo) vedou na `localhost:3000`.
+  Neplatný/prošlý odkaz (`#error_code=otp_expired`) Interní srozumitelně ohlásí na přihlašovací obrazovce.
 
 **Migrace:**
 | # | Co |

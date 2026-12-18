@@ -1154,6 +1154,14 @@
   window.addEventListener('hashchange', function () { if (hashPohled() && ja && ja.schvaleno && D) { vykresli(); window.scrollTo(0, 0); } });
 
   // ---------- start ----------
+  // odkaz z e-mailu (nové heslo), který už neplatí: Supabase vrátí #error=…&error_code=otp_expired
+  var chybaOdkazu = '';
+  if (/error_code=|error=access_denied/.test(location.hash)) {
+    chybaOdkazu = /otp_expired|expired/i.test(location.hash)
+      ? 'Odkaz z e-mailu už neplatí (vypršel nebo už byl použit). Napište e-mail a klikněte znovu na „Zapomenuté heslo?“ — platí vždy jen nejnovější e-mail.'
+      : 'Odkaz z e-mailu nefunguje. Zkuste znovu „Zapomenuté heslo?“.';
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   sb.auth.onAuthStateChange(function (ev, session) {
     if (ev === 'PASSWORD_RECOVERY') { obnovaHesla = true; user = session && session.user; obrazovkaNoveHeslo(); }
   });
@@ -1166,7 +1174,7 @@
     var s = res.data && res.data.session;
     if (s) { user = s.user; return start(); }
     if (REZIM === 'sprava') return;
-    if (pozvanka) return json('data/hraci/index.json').then(function (h) { D = { hraci: h, clenove: [] }; obrazovkaRegistrace(); });
-    obrazovkaPrihlaseni();
+    if (pozvanka && !chybaOdkazu) return json('data/hraci/index.json').then(function (h) { D = { hraci: h, clenove: [] }; obrazovkaRegistrace(); });
+    obrazovkaPrihlaseni(chybaOdkazu);
   });
 })();
