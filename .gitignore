@@ -1,4 +1,5 @@
-.claude/
+.claude/*
+!.claude/skills/
 .tmp.driveupload/
 __pycache__/
 *.pyc

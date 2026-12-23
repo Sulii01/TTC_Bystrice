@@ -76,6 +76,7 @@ Návod pro správce webu (klikání krok za krokem) je v `zapisky.md`.
 | `.github/workflows/` | `aktualizovat-data.yml` (po nahrání + každou hodinu + pondělní kontrola), `supabase-probuzeni.yml` (každé 3 dny) |
 | `zapisky.md` | návod pro správce webu |
 | `CLAUDE.md` | pokyny pro Claude Code — načte tento README (`@README.md`) + nejdůležitější pravidla |
+| `.claude/skills/`, `skills-lock.json` | Supabase skills pro Claude Code (`supabase`, `supabase-postgres-best-practices`, z `npx skills add supabase/agent-skills`); aktualizace `npx skills update` |
 
 Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!-- DATA:XXX:END -->`
 (TABULKA, ROZPIS, SOUPISKA, VYSLEDKY:A–D, NEJBLIZSI:A–D, TABULKA:A–D, STAV) — ručně se mezi nimi neupravuje.
@@ -233,8 +234,9 @@ Generované části HTML jsou mezi značkami `<!-- DATA:XXX:START -->` … `<!--
 23. Odhlášení po zavření prohlížeče (bez volby „Zůstat přihlášen“ — na přání uživatele odebrána).
 24. „Zapomenuté heslo?“ pod polem Heslo u všech tří přihlášení (`ttcZapomenuteHeslo()` v `js/supabase-config.js`; odkaz z e-mailu vede do Interní na nastavení nového hesla).
 25. Odkaz „nové heslo“ z e-mailu nepřihlásí rovnou: obrazovka Nové heslo (2× heslo) → uloží, odhlásí → přihlášení s předvyplněným e-mailem (`ttcObnovaHesla` v `js/supabase-config.js`, drží i po F5; Správa/STIS v tu chvíli přesměrují do Interní).
-
 26. Smazána stará klikací ukázka Interní (`clenove-ukazka.html`, `js/clenove-ukazka.js`).
+27. Graphify (MCP, index repozitáře) a Supabase skills v `.claude/skills/` (v `.gitignore` povolena jen tahle podsložka).
+
 ---
 
 ## Otevřené věci
